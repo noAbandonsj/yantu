@@ -28,7 +28,7 @@
 
 - 开始执行任务前，先明确自己要做什么，明确后再动手。
 - 优先按 `docs/superpowers/plans/2026-06-25-yantu-assistant-development.md` 的任务顺序开发。
-- 当前第一批底座、Task 5 用户中心、Task 6 学习计划模块、Task 7 学习记录 / 打卡 / 番茄钟、Task 8 错题本已经完成，下一步从 Task 9 资料中心开始。
+- 当前第一批底座、Task 5 用户中心、Task 6 学习计划模块、Task 7 学习记录 / 打卡 / 番茄钟、Task 8 错题本、Task 9 资料中心、Task 10 学习统计已经完成，下一步从 Task 11 管理后台开始。
 - 不要跳过用户中心直接做业务模块，因为后续本人数据隔离依赖 `LOGIN_USER.id`。
 - 每完成一个阶段都要运行 Maven 验证。
 - 当前目录已经是 Git 仓库，提交前必须先运行 Maven 验证。
@@ -57,9 +57,9 @@
 - 静态基础文件：`common.css`、`common.js`、`api.js`
 - 测试：`AppConfigTest`、`PasswordUtilTest`、`ValidationUtilTest`、`CsrfFilterTest`
 
-当前已经实现用户注册、登录、退出、个人资料、修改密码、Dashboard 真实统计、学习计划管理、每日打卡、手工学习记录、番茄钟和错题本。
+当前已经实现用户注册、登录、退出、个人资料、修改密码、Dashboard 真实统计、学习计划管理、每日打卡、手工学习记录、番茄钟、错题本、资料中心和学习统计详情。
 
-当前还没有实现资料、学习统计详情、后台等后续业务模块。
+当前还没有实现管理后台、README 完善、测试数据和最终部署说明等后续收尾任务。
 
 ## 当前已完成 Task 5
 
@@ -227,6 +227,91 @@ GET  /wrong-questions/image?id=
 - 删除错题时同步删除对应图片文件。
 - multipart 新增/编辑表单会把 `_csrf` 放到 action 查询参数里，避免 CSRF Filter 在 multipart 解析前取不到表单字段。
 
+## 当前已完成 Task 9
+
+资料中心模块已完成：
+
+- `ResourceFile` 实体
+- `ResourceFileDao` / `ResourceFileDaoImpl`
+- `ResourceService` / `ResourceServiceImpl`
+- `ResourceDownload`
+- `ResourceFileStorage` / `LocalResourceFileStorage`
+- `ResourceListServlet`
+- `ResourceMineServlet`
+- `ResourceUploadServlet`
+- `ResourceDownloadServlet`
+- `ResourceDeleteServlet`
+- `ResourceRequestUtil`
+- `resource/list.jsp`
+- `resource/mine.jsp`
+- `resource/upload.jsp`
+- 回归测试：`ResourceServiceTest`
+
+已实现路由：
+
+```text
+GET  /resources
+GET  /resources/mine
+GET  /resources/upload
+POST /resources/upload
+GET  /resources/download?id=
+POST /resources/delete
+```
+
+已实现规则：
+
+- 资料扩展名只允许 `pdf`、`doc`、`docx`、`ppt`、`pptx`、`xls`、`xlsx`、`zip`。
+- 文件大小使用 `upload.resource.maxBytes` 限制。
+- 上传会先保存临时文件，再在事务中插入元数据、移动到最终路径、提交；失败时清理临时和最终文件。
+- 上传后资料状态为 `PENDING`。
+- `/resources` 只显示 `APPROVED` 资料，支持 `page`、`size`、`keyword`、`fileType`。
+- `/resources/mine` 只显示当前用户上传的资料，支持 `page`、`size`、`status`。
+- 上传者只能删除自己的 `PENDING` 或 `REJECTED` 资料。
+- 普通学生只能下载 `APPROVED` 资料；管理员可下载全部状态。
+- 下载前会规范化路径，并确认最终路径仍在 `upload.root` 下，防止 `../` 路径穿越。
+- 下载计数使用 SQL 原子递增：`download_count = download_count + 1`。
+- multipart 上传表单会把 `_csrf` 放到 action 查询参数里，避免 CSRF Filter 在 multipart 解析前取不到表单字段。
+
+## 当前已完成 Task 10
+
+学习统计模块已完成：
+
+- `StatisticsDao` / `StatisticsDaoImpl`
+- `StatisticsService` / `StatisticsServiceImpl`
+- `StatsPageServlet`
+- `StatsOverviewServlet`
+- `StatsDailyServlet`
+- `StatsSubjectsServlet`
+- `StatsCheckinsServlet`
+- `StatsPlansServlet`
+- `stats/index.jsp`
+- `static/js/stats.js`
+- 本地 ECharts 静态文件：`static/vendor/echarts/echarts.min.js`
+- 回归测试：`StatisticsServiceTest`
+
+已实现路由：
+
+```text
+GET /stats
+GET /api/stats/overview
+GET /api/stats/daily?days=7
+GET /api/stats/subjects?range=month
+GET /api/stats/checkins?days=30
+GET /api/stats/plans
+```
+
+已实现规则：
+
+- 所有统计都按当前 Session 用户过滤。
+- 学习时长统计只统计 `study_record.status='COMPLETED'` 的记录。
+- 今日、本周、本月时长按服务器日期聚合，周起始日为周一。
+- 最近 N 天学习趋势会补齐无记录日期并填 0。
+- 科目占比支持 `today`、`week`、`month` 范围，默认 `month`。
+- 最近 N 天打卡会补齐每天的 `checked` 标记。
+- 连续打卡若今天已打卡则从今天向前统计，否则从昨天向前统计。
+- 计划完成率按当前已过计划天数计算目标分钟数，实际分钟数只统计当前计划的已完成记录，完成率上限 100%。
+- 统计页使用本地 ECharts 静态资源，不依赖 CDN，并在 JS 中格式化显示为 `X 小时 Y 分钟`。
+
 ## 已验证
 
 使用 JDK 17 执行过：
@@ -238,7 +323,7 @@ mvn clean package
 
 结果：
 
-- 32 个测试通过
+- 49 个测试通过
 - 0 failures
 - 0 errors
 - 已生成 `target/yantu.war`
@@ -304,27 +389,24 @@ JSON：
 
 ## 下一个人要做
 
-从 Task 9 资料中心开始，实现：
+从 Task 11 管理后台开始，实现：
 
-- `ResourceFile` 实体
-- `ResourceFileDao` / `ResourceFileDaoImpl`
-- `ResourceService` / `ResourceServiceImpl`
-- `resource` 包下的资源列表、我的上传、上传、下载、删除 Servlet
-- `resource/list.jsp`
-- `resource/mine.jsp`
-- `resource/upload.jsp`
+- `AdminService` / `AdminServiceImpl`
+- `admin` 包下的用户管理、资料审核 Servlet
+- `admin/dashboard.jsp`
+- `admin/users.jsp`
+- `admin/resources.jsp`
+- `static/js/admin.js`
 
-Task 9 关键规则：
+Task 11 关键规则：
 
-- 资料扩展名只允许 `pdf`、`doc`、`docx`、`ppt`、`pptx`、`xls`、`xlsx`、`zip`。
-- 文件大小使用 `upload.resource.maxBytes` 限制。
-- 上传要先保存临时文件，再在事务中插入元数据、移动到最终路径、提交；失败时清理临时/最终文件。
-- `/resources` 只显示 `APPROVED` 资料。
-- `/resources/mine` 只显示当前用户上传的资料。
-- 上传者只能删除自己的 `PENDING` 或 `REJECTED` 资料。
-- 下载时必须规范化路径，并确认最终路径仍在 `upload.root` 下。
-- 普通学生只能下载 `APPROVED`；管理员可下载全部状态。
-- 下载计数要原子递增。
+- `GET /admin/users` 支持分页、关键词和状态筛选。
+- `POST /api/admin/users/status` 修改用户状态，必须拒绝管理员禁用自己的账号。
+- `GET /admin/resources` 支持按状态查看资料。
+- `POST /api/admin/resources/status` 支持 `APPROVED`、`REJECTED`、`OFFLINE`，拒绝时写入 `reject_reason`。
+- 管理员审核资料时需要写入 `review_user_id` 和 `review_time`。
+- 学生访问 `/admin/*` 和 `/api/admin/*` 必须返回 403。
+- 管理后台仍然使用 JSP + Servlet + JDBC，不要引入新的框架。
 
 ## 后续开发风险
 
@@ -337,14 +419,11 @@ Task 9 关键规则：
 - 同一用户只能有一条 `RUNNING` 学习记录。
 - 取消的番茄钟不能进入统计。
 - 文件上传必须校验扩展名、大小、MIME，并防路径穿越。
-- 统计接口需要补齐无记录日期。
+- 统计接口需要继续保持补齐无记录日期。
+- 管理员接口不能信任客户端传入的用户角色、审核人或当前用户 ID。
 
 ## 推荐后续顺序
 
-1. 学习计划
-2. 每日打卡、手工学习记录、番茄钟
-3. 错题本
-4. 资料中心
-5. 学习统计
-6. 管理后台
-7. README、测试数据、最终部署说明
+1. 管理后台
+2. 前端收尾和本地 Bootstrap 资源
+3. README、测试数据、最终部署说明
