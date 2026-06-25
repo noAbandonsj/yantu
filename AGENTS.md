@@ -28,10 +28,10 @@
 
 - 开始执行任务前，先明确自己要做什么，明确后再动手。
 - 优先按 `docs/superpowers/plans/2026-06-25-yantu-assistant-development.md` 的任务顺序开发。
-- 当前第一批底座已经完成，下一步从 Task 5 用户中心开始。
+- 当前第一批底座和 Task 5 用户中心已经完成，下一步从 Task 6 学习计划模块开始。
 - 不要跳过用户中心直接做业务模块，因为后续本人数据隔离依赖 `LOGIN_USER.id`。
 - 每完成一个阶段都要运行 Maven 验证。
-- 目录当前不是 Git 仓库，不能假设可以 commit。
+- 当前目录已经是 Git 仓库，提交前必须先运行 Maven 验证。
 
 ## 当前已完成
 
@@ -57,7 +57,36 @@
 - 静态基础文件：`common.css`、`common.js`、`api.js`
 - 测试：`AppConfigTest`、`PasswordUtilTest`、`ValidationUtilTest`、`CsrfFilterTest`
 
-当前还没有实现注册、登录、学习计划、番茄钟、错题、资料、统计、后台等真实业务模块。
+当前已经实现用户注册、登录、退出、个人资料、修改密码和最小 Dashboard。
+
+当前还没有实现学习计划、番茄钟、错题、资料、统计、后台等后续业务模块。
+
+## 当前已完成 Task 5
+
+用户中心已完成并修复过一次代码审查发现的问题：
+
+- `User` 实体
+- `UserDao` / `UserDaoImpl`
+- `AuthService` / `AuthServiceImpl`
+- `UserService` / `UserServiceImpl`
+- `LoginServlet`
+- `RegisterServlet`
+- `LogoutServlet`
+- `ProfileServlet`
+- `PasswordServlet`
+- `DashboardServlet`
+- `auth/login.jsp`
+- `auth/register.jsp`
+- `user/profile.jsp`
+- `study/dashboard.jsp`
+- 回归测试：`LoginServletTest`、`RegisterServletTest`、`PasswordServletTest`
+- 测试支撑：`ServletTestSupport`
+
+已修复的问题：
+
+- 修改密码后不再 POST forward 到 `/user/profile`，避免误触发资料更新。
+- Servlet 只捕获 `BusinessException`，系统异常交给 `ExceptionHandlingFilter`。
+- 注册缺少密码时返回表单错误，不再触发 `NullPointerException`。
 
 ## 已验证
 
@@ -70,7 +99,7 @@ mvn clean package
 
 结果：
 
-- 11 个测试通过
+- 14 个测试通过
 - 0 failures
 - 0 errors
 - 已生成 `target/yantu.war`
@@ -136,52 +165,34 @@ JSON：
 
 ## 下一个人要做
 
-从用户中心开始，实现：
+从 Task 6 学习计划模块开始，实现：
 
-- `User` 实体
-- `UserDao` / `UserDaoImpl`
-- `AuthService` / `AuthServiceImpl`
-- `UserService` / `UserServiceImpl`
-- `LoginServlet`
-- `RegisterServlet`
-- `LogoutServlet`
-- `ProfileServlet`
-- `PasswordServlet`
-- `auth/login.jsp`
-- `auth/register.jsp`
-- `user/profile.jsp`
-- 最小版 `/dashboard` 页面和 Servlet
+- `StudyPlan` 实体
+- `StudyPlanDao` / `StudyPlanDaoImpl`
+- `StudyPlanService` / `StudyPlanServiceImpl`
+- 计划列表、创建、编辑、删除、状态切换 Servlet
+- `plan/list.jsp`
+- `plan/form.jsp`
+- `StudyPlanServiceTest`
 
 需要实现路由：
 
 ```text
-GET  /auth/login
-POST /auth/login
-GET  /auth/register
-POST /auth/register
-POST /auth/logout
-GET  /user/profile
-POST /user/profile
-POST /user/password
-GET  /dashboard
+GET  /plans
+POST /plans/create
+POST /plans/edit
+POST /plans/delete
+POST /plans/status
 ```
 
-注册规则：
+学习计划规则：
 
-- 用户名 4 到 30 位，只允许字母、数字、下划线
-- 密码 8 到 30 位，至少包含字母和数字
-- 昵称 1 到 50 位
-- 邮箱可空，不为空时格式合法且唯一
-- 注册固定写 `STUDENT` / `ACTIVE`
-- 密码必须用 `PasswordUtil.hash()` 保存
-
-登录规则：
-
-- 错误用户名和错误密码统一提示“用户名或密码错误”
-- 禁用用户不能登录
-- 登录成功调用 `request.changeSessionId()`
-- Session 写入 `LOGIN_USER`
-- 更新 `last_login_time`
+- 所有按 ID 查询、编辑、删除、状态切换都必须带当前 `LOGIN_USER.id`，不能只按计划 ID。
+- `target_minutes_per_day` 范围为 1 到 1440。
+- `start_date` 不能晚于 `target_date`。
+- 状态只允许 `ACTIVE`、`PAUSED`、`COMPLETED`。
+- 计划完成率只统计 `study_record.status='COMPLETED'` 的分钟数。
+- 删除计划后已有学习记录要保留，后续实现学习记录外键时应按文档使用 `ON DELETE SET NULL`。
 
 ## 后续开发风险
 
@@ -198,11 +209,10 @@ GET  /dashboard
 
 ## 推荐后续顺序
 
-1. 用户中心和最小 Dashboard
-2. 学习计划
-3. 每日打卡、手工学习记录、番茄钟
-4. 错题本
-5. 资料中心
-6. 学习统计
-7. 管理后台
-8. README、测试数据、最终部署说明
+1. 学习计划
+2. 每日打卡、手工学习记录、番茄钟
+3. 错题本
+4. 资料中心
+5. 学习统计
+6. 管理后台
+7. README、测试数据、最终部署说明
