@@ -1,0 +1,23 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><c:out value="${pageTitle == null ? '研途助手' : pageTitle}" /></title>
+    <link rel="stylesheet" href="${ctx}/static/css/common.css">
+    <script>
+        window.APP_CONTEXT = '${ctx}';
+        window.CSRF_TOKEN = '<c:out value="${sessionScope.CSRF_TOKEN}" />';
+    </script>
+</head>
+<body>
+<header class="app-header">
+    <a class="app-brand" href="${ctx}/dashboard">研途助手</a>
+    <form class="logout-form" method="post" action="${ctx}/auth/logout">
+        <input type="hidden" name="_csrf" value="${sessionScope.CSRF_TOKEN}">
+        <button type="submit">退出</button>
+    </form>
+</header>
+<div class="app-shell">

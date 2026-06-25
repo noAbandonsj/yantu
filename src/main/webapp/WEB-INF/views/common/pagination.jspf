@@ -1,0 +1,6 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:if test="${pageResult != null && pageResult.totalPages > 1}">
+    <nav class="pagination">
+        <span>第 <c:out value="${pageResult.page}" /> / <c:out value="${pageResult.totalPages}" /> 页</span>
+    </nav>
+</c:if>

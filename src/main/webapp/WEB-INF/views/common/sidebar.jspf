@@ -1,0 +1,17 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<aside class="app-sidebar">
+    <nav>
+        <a href="${ctx}/dashboard">首页</a>
+        <a href="${ctx}/plans">学习计划</a>
+        <a href="${ctx}/study/timer">番茄钟</a>
+        <a href="${ctx}/checkin">每日打卡</a>
+        <a href="${ctx}/wrong-questions">错题本</a>
+        <a href="${ctx}/resources">资料中心</a>
+        <a href="${ctx}/resources/mine">我的上传</a>
+        <a href="${ctx}/stats">学习统计</a>
+        <c:if test="${sessionScope.LOGIN_USER.role == 'ADMIN'}">
+            <a href="${ctx}/admin/dashboard">管理后台</a>
+        </c:if>
+    </nav>
+</aside>
+<main class="app-main">
