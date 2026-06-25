@@ -28,7 +28,7 @@
 
 - 开始执行任务前，先明确自己要做什么，明确后再动手。
 - 优先按 `docs/superpowers/plans/2026-06-25-yantu-assistant-development.md` 的任务顺序开发。
-- 当前第一批底座、Task 5 用户中心、Task 6 学习计划模块、Task 7 学习记录 / 打卡 / 番茄钟已经完成，下一步从 Task 8 错题本开始。
+- 当前第一批底座、Task 5 用户中心、Task 6 学习计划模块、Task 7 学习记录 / 打卡 / 番茄钟、Task 8 错题本已经完成，下一步从 Task 9 资料中心开始。
 - 不要跳过用户中心直接做业务模块，因为后续本人数据隔离依赖 `LOGIN_USER.id`。
 - 每完成一个阶段都要运行 Maven 验证。
 - 当前目录已经是 Git 仓库，提交前必须先运行 Maven 验证。
@@ -57,9 +57,9 @@
 - 静态基础文件：`common.css`、`common.js`、`api.js`
 - 测试：`AppConfigTest`、`PasswordUtilTest`、`ValidationUtilTest`、`CsrfFilterTest`
 
-当前已经实现用户注册、登录、退出、个人资料、修改密码、Dashboard 真实统计、学习计划管理、每日打卡、手工学习记录和番茄钟。
+当前已经实现用户注册、登录、退出、个人资料、修改密码、Dashboard 真实统计、学习计划管理、每日打卡、手工学习记录、番茄钟和错题本。
 
-当前还没有实现错题、资料、学习统计详情、后台等后续业务模块。
+当前还没有实现资料、学习统计详情、后台等后续业务模块。
 
 ## 当前已完成 Task 5
 
@@ -181,6 +181,52 @@ POST /study-record/manual
 - 手工学习记录允许不关联计划，分钟范围 1 到 720，学习日期不能晚于今天。
 - 手工记录和番茄钟完成记录都会以 `status='COMPLETED'` 进入 Dashboard 学习时长统计。
 
+## 当前已完成 Task 8
+
+错题本模块已完成：
+
+- `UploadedFile` 上传文件 DTO
+- `WrongQuestion` 实体
+- `WrongQuestionDao` / `WrongQuestionDaoImpl`
+- `WrongQuestionService` / `WrongQuestionServiceImpl`
+- `WrongQuestionImageStorage` / `LocalWrongQuestionImageStorage`
+- `WrongListServlet`
+- `WrongCreateServlet`
+- `WrongEditServlet`
+- `WrongDeleteServlet`
+- `WrongMasteryServlet`
+- `WrongImageServlet`
+- `WrongRequestUtil`
+- `wrong/list.jsp`
+- `wrong/form.jsp`
+- 回归测试：`WrongQuestionServiceTest`
+
+已实现路由：
+
+```text
+GET  /wrong-questions
+GET  /wrong-questions/create
+POST /wrong-questions/create
+GET  /wrong-questions/edit?id=
+POST /wrong-questions/edit
+POST /wrong-questions/delete
+POST /wrong-questions/mastery
+GET  /wrong-questions/image?id=
+```
+
+已实现规则：
+
+- 支持文字题、图片题、文字 + 图片题；`question_text` 和图片不能同时为空。
+- 图片扩展名只允许 `jpg`、`jpeg`、`png`、`webp`。
+- 图片大小使用 `upload.image.maxBytes` 限制。
+- 错题图片保存到 `upload.root/wrong-images`，数据库保存相对路径。
+- 图片读取走 `/wrong-questions/image?id=`，会按当前 `LOGIN_USER.id` 校验错题归属。
+- 列表支持 `page`、`size`、`subject`、`masteryStatus`、`keyword`。
+- 编辑、删除、掌握状态更新都按 `id + user_id` 校验本人数据。
+- 替换图片时，数据库更新成功后删除旧图；数据库失败或后续校验失败会清理新图片。
+- 删除错题时同步删除对应图片文件。
+- multipart 新增/编辑表单会把 `_csrf` 放到 action 查询参数里，避免 CSRF Filter 在 multipart 解析前取不到表单字段。
+
 ## 已验证
 
 使用 JDK 17 执行过：
@@ -192,7 +238,7 @@ mvn clean package
 
 结果：
 
-- 25 个测试通过
+- 32 个测试通过
 - 0 failures
 - 0 errors
 - 已生成 `target/yantu.war`
@@ -258,23 +304,27 @@ JSON：
 
 ## 下一个人要做
 
-从 Task 8 错题本开始，实现：
+从 Task 9 资料中心开始，实现：
 
-- `WrongQuestion` 实体
-- `WrongQuestionDao` / `WrongQuestionDaoImpl`
-- `WrongQuestionService` / `WrongQuestionServiceImpl`
-- `wrong` 包下的列表、新增、编辑、删除、掌握状态更新 Servlet
-- `wrong/list.jsp`
-- `wrong/form.jsp`
+- `ResourceFile` 实体
+- `ResourceFileDao` / `ResourceFileDaoImpl`
+- `ResourceService` / `ResourceServiceImpl`
+- `resource` 包下的资源列表、我的上传、上传、下载、删除 Servlet
+- `resource/list.jsp`
+- `resource/mine.jsp`
+- `resource/upload.jsp`
 
-Task 8 关键规则：
+Task 9 关键规则：
 
-- 支持文字题、图片题、文字 + 图片题；`question_text` 和图片不能同时为空。
-- 图片扩展名只允许 `jpg`、`jpeg`、`png`、`webp`。
-- 图片大小使用 `upload.image.maxBytes` 限制。
-- 编辑、删除、掌握状态更新必须按 `id + user_id` 校验本人数据。
-- 替换图片时，数据库更新成功后删除旧图；数据库失败要清理新临时文件。
-- 删除错题时同步删除对应图片文件。
+- 资料扩展名只允许 `pdf`、`doc`、`docx`、`ppt`、`pptx`、`xls`、`xlsx`、`zip`。
+- 文件大小使用 `upload.resource.maxBytes` 限制。
+- 上传要先保存临时文件，再在事务中插入元数据、移动到最终路径、提交；失败时清理临时/最终文件。
+- `/resources` 只显示 `APPROVED` 资料。
+- `/resources/mine` 只显示当前用户上传的资料。
+- 上传者只能删除自己的 `PENDING` 或 `REJECTED` 资料。
+- 下载时必须规范化路径，并确认最终路径仍在 `upload.root` 下。
+- 普通学生只能下载 `APPROVED`；管理员可下载全部状态。
+- 下载计数要原子递增。
 
 ## 后续开发风险
 
