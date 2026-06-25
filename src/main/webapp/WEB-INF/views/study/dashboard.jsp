@@ -9,21 +9,21 @@
     <div class="stat-card">
         <div class="stat-icon">📚</div>
         <div class="stat-info">
-            <div class="stat-value" id="todayMinutes">--</div>
+            <div class="stat-value" id="todayMinutes"><c:out value="${todayMinutes}" /> 分钟</div>
             <div class="stat-label">今日学习</div>
         </div>
     </div>
     <div class="stat-card">
         <div class="stat-icon">📅</div>
         <div class="stat-info">
-            <div class="stat-value" id="weekMinutes">--</div>
+            <div class="stat-value" id="weekMinutes"><c:out value="${weekMinutes}" /> 分钟</div>
             <div class="stat-label">本周学习</div>
         </div>
     </div>
     <div class="stat-card">
         <div class="stat-icon">🔥</div>
         <div class="stat-info">
-            <div class="stat-value" id="checkinDays">--</div>
+            <div class="stat-value" id="checkinDays"><c:out value="${checkinDays}" /> 天</div>
             <div class="stat-label">连续打卡</div>
         </div>
     </div>

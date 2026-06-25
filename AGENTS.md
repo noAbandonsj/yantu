@@ -28,7 +28,7 @@
 
 - 开始执行任务前，先明确自己要做什么，明确后再动手。
 - 优先按 `docs/superpowers/plans/2026-06-25-yantu-assistant-development.md` 的任务顺序开发。
-- 当前第一批底座、Task 5 用户中心和 Task 6 学习计划模块已经完成，下一步从 Task 7 学习记录 / 打卡 / 番茄钟开始。
+- 当前第一批底座、Task 5 用户中心、Task 6 学习计划模块、Task 7 学习记录 / 打卡 / 番茄钟已经完成，下一步从 Task 8 错题本开始。
 - 不要跳过用户中心直接做业务模块，因为后续本人数据隔离依赖 `LOGIN_USER.id`。
 - 每完成一个阶段都要运行 Maven 验证。
 - 当前目录已经是 Git 仓库，提交前必须先运行 Maven 验证。
@@ -57,9 +57,9 @@
 - 静态基础文件：`common.css`、`common.js`、`api.js`
 - 测试：`AppConfigTest`、`PasswordUtilTest`、`ValidationUtilTest`、`CsrfFilterTest`
 
-当前已经实现用户注册、登录、退出、个人资料、修改密码、最小 Dashboard 和学习计划管理。
+当前已经实现用户注册、登录、退出、个人资料、修改密码、Dashboard 真实统计、学习计划管理、每日打卡、手工学习记录和番茄钟。
 
-当前还没有实现番茄钟、打卡、手工学习记录、错题、资料、统计、后台等后续业务模块。
+当前还没有实现错题、资料、学习统计详情、后台等后续业务模块。
 
 ## 当前已完成 Task 5
 
@@ -127,6 +127,60 @@ POST /plans/status
 - 完成率按当前日期与计划日期区间计算，并上限封顶 100%。
 - 计划模块默认日期来源使用 `DateTimeUtil.today()`，保持 Asia/Shanghai。
 
+## 当前已完成 Task 7
+
+学习记录、打卡和番茄钟模块已完成：
+
+- `StudyRecord` 实体
+- `Checkin` 实体
+- `StudyRecordDao` / `StudyRecordDaoImpl`
+- `CheckinDao` / `CheckinDaoImpl`
+- `StudyRecordService` / `StudyRecordServiceImpl`
+- `StudyTimerService` / `StudyTimerServiceImpl`
+- `CheckinService` / `CheckinServiceImpl`
+- `TransactionCallback` / `TransactionExecutor` / `JdbcTransactionExecutor`
+- `TimerPageServlet`
+- `TimerRunningServlet`
+- `TimerStartServlet`
+- `TimerCompleteServlet`
+- `TimerCancelServlet`
+- `CheckinPageServlet`
+- `CheckinApiServlet`
+- `ManualRecordServlet`
+- `StudyRequestUtil`
+- `StudyRecordResponseUtil`
+- `study/timer.jsp`
+- `study/checkin.jsp`
+- `static/js/timer.js`
+- Dashboard 已改为读取真实的今日学习、本周学习、连续打卡数据
+- 回归测试：`StudyTimerServiceTest`
+
+已实现路由：
+
+```text
+GET  /study/timer
+GET  /api/study-record/running
+POST /api/study-record/start
+POST /api/study-record/complete
+POST /api/study-record/cancel
+GET  /checkin
+POST /api/checkin
+POST /study-record/manual
+```
+
+已实现规则：
+
+- 番茄钟开始使用事务，并执行 `SELECT id FROM app_user WHERE id = ? FOR UPDATE` 锁定当前用户。
+- 同一用户只能有一条 `RUNNING` 学习记录，重复开始返回业务冲突。
+- 运行超过 24 小时的番茄钟会被自动取消，`duration_minutes=0`。
+- 番茄钟完成前不能提前提交；完成时 `duration_minutes=planned_minutes`。
+- 取消番茄钟写入 `CANCELLED`，有效时长为 0，不进入统计。
+- `GET /api/study-record/running` 无运行中记录时返回 `data=null`。
+- `timer.js` 用 `startTime`、`serverTime` 和本地经过时间计算剩余秒数，不把普通每秒递减作为真值来源。
+- `POST /api/checkin` 使用服务器日期，允许没有学习记录也打卡，重复打卡依赖 `uk_checkin_user_date`。
+- 手工学习记录允许不关联计划，分钟范围 1 到 720，学习日期不能晚于今天。
+- 手工记录和番茄钟完成记录都会以 `status='COMPLETED'` 进入 Dashboard 学习时长统计。
+
 ## 已验证
 
 使用 JDK 17 执行过：
@@ -138,7 +192,7 @@ mvn clean package
 
 结果：
 
-- 20 个测试通过
+- 25 个测试通过
 - 0 failures
 - 0 errors
 - 已生成 `target/yantu.war`
@@ -204,26 +258,23 @@ JSON：
 
 ## 下一个人要做
 
-从 Task 7 学习记录 / 打卡 / 番茄钟开始，实现：
+从 Task 8 错题本开始，实现：
 
-- `StudyRecord` 实体
-- `Checkin` 实体
-- 学习记录、打卡、番茄钟相关 DAO / Service
-- `study` 包下的学习记录、打卡、番茄钟 Servlet
-- `study/dashboard.jsp` 的真实统计数据补全
-- `study/timer.jsp`
-- `study/checkin.jsp`
-- `static/js/timer.js`
-- `StudyTimerServiceTest`
+- `WrongQuestion` 实体
+- `WrongQuestionDao` / `WrongQuestionDaoImpl`
+- `WrongQuestionService` / `WrongQuestionServiceImpl`
+- `wrong` 包下的列表、新增、编辑、删除、掌握状态更新 Servlet
+- `wrong/list.jsp`
+- `wrong/form.jsp`
 
-Task 7 关键规则：
+Task 8 关键规则：
 
-- 所有本人数据查询必须带当前 `LOGIN_USER.id`。
-- 番茄钟开始要使用事务，并执行 `SELECT id FROM app_user WHERE id=? FOR UPDATE` 锁定当前用户。
-- 同一用户只能有一条 `RUNNING` 学习记录。
-- 取消的番茄钟不能进入统计。
-- 手工学习记录、番茄钟完成记录才进入有效学习时长统计。
-- `study_record.plan_id` 后续应允许为空；删除计划后已有学习记录要保留，按文档使用 `ON DELETE SET NULL`。
+- 支持文字题、图片题、文字 + 图片题；`question_text` 和图片不能同时为空。
+- 图片扩展名只允许 `jpg`、`jpeg`、`png`、`webp`。
+- 图片大小使用 `upload.image.maxBytes` 限制。
+- 编辑、删除、掌握状态更新必须按 `id + user_id` 校验本人数据。
+- 替换图片时，数据库更新成功后删除旧图；数据库失败要清理新临时文件。
+- 删除错题时同步删除对应图片文件。
 
 ## 后续开发风险
 
