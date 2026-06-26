@@ -63,8 +63,8 @@ const cards = computed(() => {
   return [
     { label: '今日学习', value: o?.todayMinutes ?? 0, unit: '分钟' },
     { label: '本周学习', value: o?.weekMinutes ?? 0, unit: '分钟' },
-    { label: '累计学习', value: o?.totalMinutes ?? 0, unit: '分钟' },
-    { label: '计划数量', value: o?.planCount ?? 0, unit: '个' }
+    { label: '本月学习', value: o?.monthMinutes ?? 0, unit: '分钟' },
+    { label: '计划数量', value: plans.value.length, unit: '个' }
   ]
 })
 

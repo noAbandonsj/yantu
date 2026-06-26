@@ -10,10 +10,8 @@ import { http, unwrap, type ApiResponse } from './http'
 export interface Overview {
   todayMinutes: number
   weekMinutes: number
-  totalMinutes: number
-  continuousDays: number
-  planCount: number
-  runningTimer: boolean
+  monthMinutes: number
+  checkinStreak: number
 }
 
 export interface DailyMinutes {

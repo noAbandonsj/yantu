@@ -31,8 +31,8 @@ const cards = computed(() => {
   return [
     { label: '今日学习', value: o?.todayMinutes ?? 0, unit: '分钟' },
     { label: '本周学习', value: o?.weekMinutes ?? 0, unit: '分钟' },
-    { label: '累计学习', value: o?.totalMinutes ?? 0, unit: '分钟' },
-    { label: '连续打卡', value: o?.continuousDays ?? 0, unit: '天' }
+    { label: '本月学习', value: o?.monthMinutes ?? 0, unit: '分钟' },
+    { label: '连续打卡', value: o?.checkinStreak ?? 0, unit: '天' }
   ]
 })
 
