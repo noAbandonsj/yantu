@@ -71,6 +71,25 @@ npm run build      # vue-tsc 类型检查 + vite 打包，产物在 dist/
 npm run dev        # 本地开发服务器（默认 5173，代理 /api 到 8081）
 ```
 
+## 主题系统
+
+前端采用 CSS 变量驱动的多主题方案，所有颜色统一从 `frontend/src/styles/tokens.css`
+中的设计令牌读取，Element Plus 的 `--el-*` 变量也映射到同一套令牌，因此切换主题
+无需改动任何组件。运行时切换由 `frontend/src/stores/theme.ts` 管理（Pinia store），
+当前选中主题持久化到 `localStorage`，并在 `<html data-theme="...">` 上挂载主题名。
+
+内置两套主题：`ink`（墨韵·朱砂，浅色，默认）与 `night`（夜读，深色）。
+
+**添加新主题只需两步，零其他改动，所有组件自动继承新主题：**
+
+1. 在 `frontend/src/styles/tokens.css` 添加 `[data-theme='你的主题名'] { ... }` 块，
+   覆盖全部令牌变量（颜色、字号、圆角、阴影，以及 `--el-*` 映射）。可参照已有的
+   `ink` / `night` 块复制。
+2. 在 `frontend/src/stores/theme.ts` 的 `themes` 数组加一条 `{ id, name, desc, dark }`
+   并把 `id` 加入 `ThemeName` 联合类型。
+
+完成后主题抽屉（`ThemeDrawer.vue`）会自动列出该主题供用户切换。
+
 ## 环境准备
 
 ### 1. 安装 JDK 17 与 Maven
