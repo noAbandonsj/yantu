@@ -1,10 +1,17 @@
 # 研途助手
 
-大学生考研学习管理平台，采用 JSP + Servlet + JDBC 的单体 Java Web 架构。
+大学生考研学习管理平台。
+
+当前仓库保留两套实现状态：
+
+- 旧版：JSP + Servlet + JDBC 单体 Java Web 架构，代码位于根目录 `src/`。
+- 新版后端：Spring Boot 3 + JWT + MyBatis-Plus 前后端分离后端，代码位于 `backend/`。
+
+本轮仅完成新版后端迁移；Vue 3 前端尚未实现。
 
 功能包括：用户注册登录、学习计划、番茄钟、每日打卡、手工学习记录、错题本、资料中心、学习统计，以及管理后台（用户管理、资料审核）。
 
-## 开发基线
+## 旧版开发基线
 
 - JDK 17
 - Maven WAR
@@ -18,7 +25,28 @@
 - SLF4J 2.0.13 / Logback 1.5.6
 - Bootstrap 风格的自定义 CSS、原生 JavaScript + Fetch API、ECharts（本地）
 
-不使用 Spring Boot，不做前后端分离，不引入 Vue / React。
+旧版仍保持不使用 Spring Boot、不做前后端分离、不引入 Vue / React。
+
+## 新版后端基线
+
+- JDK 17
+- Spring Boot 3.3.2
+- Spring Security + JWT
+- MyBatis-Plus
+- MySQL 8.x
+- Maven JAR
+
+新版后端数据库使用 `yantu_assistant_v2`，表名为 `sys_user`、`study_plan`、`study_record`、`checkin`、`wrong_question`、`resource`。旧数据不迁移。
+
+后端构建：
+
+```powershell
+cd backend
+$env:JAVA_HOME='E:\jsp\.tools\jdk17'
+$env:PATH="$env:JAVA_HOME\bin;$env:PATH"
+mvn clean test
+mvn clean package
+```
 
 ## 环境准备
 
