@@ -59,6 +59,15 @@ public class ResourceService {
                 result.getCurrent(), result.getSize(), result.getTotal());
     }
 
+    public PageResponse<ResourceResponse> listAdmin(int page, int size, String status) {
+        LambdaQueryWrapper<Resource> wrapper = new LambdaQueryWrapper<Resource>()
+                .eq(StringUtils.hasText(status), Resource::getStatus, status)
+                .orderByDesc(Resource::getCreatedAt);
+        Page<Resource> result = resourceMapper.selectPage(Page.of(page, size), wrapper);
+        return new PageResponse<>(result.getRecords().stream().map(this::toResponse).toList(),
+                result.getCurrent(), result.getSize(), result.getTotal());
+    }
+
     @Transactional
     public ResourceResponse upload(Long userId, ResourceUploadRequest request, MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -155,7 +164,7 @@ public class ResourceService {
 
     private ResourceResponse toResponse(Resource resource) {
         return new ResourceResponse(resource.getId(), resource.getTitle(), resource.getCategory(), resource.getDescription(),
-                resource.getOriginalName(), resource.getFileSize(), resource.getFileType(), resource.getStatus(),
-                resource.getRejectReason(), resource.getDownloadCount());
+                resource.getOriginalName(), resource.getFileSize(), resource.getFileType(), resource.getUploaderId(),
+                resource.getStatus(), resource.getRejectReason(), resource.getDownloadCount(), resource.getCreatedAt());
     }
 }

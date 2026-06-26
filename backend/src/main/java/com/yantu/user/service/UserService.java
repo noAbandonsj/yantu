@@ -1,12 +1,15 @@
 package com.yantu.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yantu.common.api.PageResponse;
 import com.yantu.common.exception.BusinessException;
 import com.yantu.user.dto.AdminUserStatusRequest;
 import com.yantu.user.dto.ChangePasswordRequest;
 import com.yantu.user.dto.UpdateProfileRequest;
 import com.yantu.user.entity.SysUser;
 import com.yantu.user.mapper.SysUserMapper;
+import com.yantu.user.vo.AdminUserResponse;
 import com.yantu.user.vo.UserProfileResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,6 +29,18 @@ public class UserService {
 
     public UserProfileResponse getProfile(Long userId) {
         return toProfile(requireUser(userId));
+    }
+
+    public PageResponse<AdminUserResponse> listAdmin(int page, int size, String keyword, String status) {
+        LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<SysUser>()
+                .eq(StringUtils.hasText(status), SysUser::getStatus, status)
+                .and(StringUtils.hasText(keyword), w -> w.like(SysUser::getUsername, keyword)
+                        .or().like(SysUser::getNickname, keyword)
+                        .or().like(SysUser::getEmail, keyword))
+                .orderByDesc(SysUser::getCreatedAt);
+        Page<SysUser> result = userMapper.selectPage(Page.of(page, size), wrapper);
+        return new PageResponse<>(result.getRecords().stream().map(this::toAdminResponse).toList(),
+                result.getCurrent(), result.getSize(), result.getTotal());
     }
 
     @Transactional
@@ -82,6 +97,20 @@ public class UserService {
                 user.getAvatar(),
                 user.getRole(),
                 user.getStatus()
+        );
+    }
+
+    private AdminUserResponse toAdminResponse(SysUser user) {
+        return new AdminUserResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getNickname(),
+                user.getEmail(),
+                user.getAvatar(),
+                user.getRole(),
+                user.getStatus(),
+                user.getLastLoginAt(),
+                user.getCreatedAt()
         );
     }
 }
