@@ -1,0 +1,32 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/yantu_assistant_v2?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: yantu
+    password: change-me
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jackson:
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+yantu:
+  jwt:
+    secret: "yantu-dev-jwt-secret-20260626-32bytes"
+    expires-minutes: 120
+  upload:
+    root: D:/yantu-uploads-v2
+    image-max-bytes: 5242880
+    resource-max-bytes: 20971520
