@@ -13,9 +13,16 @@ Included:
   - Admin resource review list and status update.
   - Simple admin dashboard with quick-entry cards.
 - Task 12 Frontend Completion And Navigation
-  - Local Bootstrap assets; no CDN dependency.
+  - Complete custom component styles in `common.css` for existing class names.
   - Completed sidebar navigation.
   - Consistent CSRF handling, safe JSP output, and submit behavior checks.
+
+Bootstrap decision: the codebase does not actually use Bootstrap. Pages use a
+custom `common.css` with Bootstrap-like class names (`btn`, `btn-primary`,
+`alert-success`, etc.) that are not defined, so they render unstyled. Rather
+than introduce Bootstrap (which risks CSS conflicts and adds large vendor
+files), Task 12 completes the custom component styles in `common.css` so the
+existing class names render properly. No Bootstrap vendor files are added.
 
 Excluded for this spec:
 
@@ -183,11 +190,11 @@ src/main/webapp/static/js/admin.js
 Vendor assets:
 
 ```text
-src/main/webapp/static/vendor/bootstrap/
 src/main/webapp/static/vendor/echarts/echarts.min.js
 ```
 
-`echarts.min.js` already exists; Bootstrap assets must be added locally.
+ECharts already exists locally. No Bootstrap vendor files are added; component
+styles live in `common.css`.
 
 ## Files To Modify
 
@@ -211,8 +218,10 @@ DAO modifications should be limited to admin queries and status updates needed b
 
 Task 12 implementation keeps the existing visual style and completes delivery requirements:
 
-- Pages must load Bootstrap from local `/static/vendor/bootstrap/...` paths.
-- Pages must not rely on CDN for Bootstrap or ECharts.
+- Pages must not rely on any CDN. ECharts is already local; no Bootstrap CDN exists.
+- `common.css` must define the component class names already used in JSPs:
+  `btn`, `btn-primary`, `btn-danger`, `btn-sm`, `alert`, `alert-success`,
+  `alert-danger`, `form-control`, `table`, `card`, and `empty-state` if missing.
 - Sidebar links include:
   - Dashboard
   - Learning plans
@@ -266,4 +275,4 @@ Manual/code-level checks:
 - Admin cannot disable their own account.
 - Pending resources can be approved or rejected; approved resources can be taken offline.
 - JSP files under `WEB-INF/views` remain inaccessible directly.
-- No page depends on Bootstrap or ECharts CDN.
+- No page depends on any CDN; existing `btn`/`alert`/`form-control` class names render via `common.css`.
