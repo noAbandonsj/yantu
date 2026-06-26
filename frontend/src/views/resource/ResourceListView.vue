@@ -49,7 +49,7 @@
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
         <el-form-item label="分类" prop="category"><el-input v-model="form.category" /></el-form-item>
         <el-form-item label="描述"><el-input v-model="form.description" type="textarea" :rows="2" /></el-form-item>
-        <el-form-item label="文件" prop="file">
+        <el-form-item label="文件">
           <el-upload :auto-upload="false" :on-change="onFile" :on-remove="onRemove" :limit="1" :file-list="fileList" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.md,.txt">
             <el-button>选择文件</el-button>
           </el-upload>
@@ -83,8 +83,7 @@ const fileList = ref<UploadFile[]>([])
 const form = reactive({ title: '', category: '', description: '' })
 const rules: FormRules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
-  category: [{ required: true, message: '请输入分类', trigger: 'blur' }],
-  file: [{ required: true, message: '请选择文件' }]
+  category: [{ required: true, message: '请输入分类', trigger: 'blur' }]
 }
 
 function formatSize(bytes: number) {
