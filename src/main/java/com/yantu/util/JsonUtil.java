@@ -16,4 +16,8 @@ public final class JsonUtil {
     public static <T> T fromJson(String json, Class<T> type) {
         return GSON.fromJson(json, type);
     }
+
+    public static <T> T fromJson(java.io.Reader reader, Class<T> type) {
+        return GSON.fromJson(reader, type);
+    }
 }
