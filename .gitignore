@@ -12,7 +12,6 @@ frontend/dist/
 .classpath
 .project
 
-src/main/resources/application.properties
 application.properties
 
 logs/

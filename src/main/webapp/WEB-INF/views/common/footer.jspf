@@ -1,6 +1,0 @@
-</main>
-</div>
-<script src="${ctx}/static/js/common.js"></script>
-<script src="${ctx}/static/js/api.js"></script>
-</body>
-</html>
