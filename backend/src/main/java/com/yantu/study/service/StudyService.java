@@ -10,6 +10,7 @@ import com.yantu.study.entity.Checkin;
 import com.yantu.study.entity.StudyRecord;
 import com.yantu.study.mapper.CheckinMapper;
 import com.yantu.study.mapper.StudyRecordMapper;
+import com.yantu.study.vo.CheckinResponse;
 import com.yantu.study.vo.StudyRecordResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class StudyService {
@@ -121,6 +125,36 @@ public class StudyService {
         checkin.setStudyMinutes(0);
         checkin.setRemark(request.remark());
         checkinMapper.insert(checkin);
+    }
+
+    /**
+     * Recent checkins for the user over the last {@code days} days (today inclusive),
+     * newest first. Each row carries the day's total completed study minutes so the
+     * frontend can render "今日学习 X 分钟".
+     */
+    public List<CheckinResponse> recentCheckins(Long userId, int days) {
+        LocalDate end = LocalDate.now();
+        LocalDate start = end.minusDays((long) days - 1);
+        List<Checkin> rows = checkinMapper.selectList(new LambdaQueryWrapper<Checkin>()
+                .eq(Checkin::getUserId, userId)
+                .ge(Checkin::getCheckinDate, start)
+                .le(Checkin::getCheckinDate, end)
+                .orderByDesc(Checkin::getCheckinDate));
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Map<LocalDate, Integer> minutesByDate = new HashMap<>();
+        for (StudyRecord record : recordMapper.selectList(new LambdaQueryWrapper<StudyRecord>()
+                .eq(StudyRecord::getUserId, userId)
+                .eq(StudyRecord::getStatus, "COMPLETED")
+                .ge(StudyRecord::getStudyDate, start))) {
+            int minutes = record.getDurationMinutes() == null ? 0 : record.getDurationMinutes();
+            minutesByDate.merge(record.getStudyDate(), minutes, Integer::sum);
+        }
+        return rows.stream()
+                .map(c -> new CheckinResponse(c.getId(), c.getCheckinDate(),
+                        minutesByDate.getOrDefault(c.getCheckinDate(), 0), c.getRemark()))
+                .toList();
     }
 
     private StudyRecord findRunning(Long userId) {

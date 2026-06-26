@@ -7,6 +7,7 @@ import com.yantu.study.dto.ManualRecordRequest;
 import com.yantu.study.dto.TimerRecordRequest;
 import com.yantu.study.dto.TimerStartRequest;
 import com.yantu.study.service.StudyService;
+import com.yantu.study.vo.CheckinResponse;
 import com.yantu.study.vo.StudyRecordResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,7 +15,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 public class StudyController {
@@ -58,5 +62,11 @@ public class StudyController {
                                      @Valid @RequestBody CheckinRequest request) {
         studyService.checkin(user.id(), request);
         return ApiResponse.success(null);
+    }
+
+    @GetMapping("/api/checkins/recent")
+    public ApiResponse<List<CheckinResponse>> recentCheckins(@AuthenticationPrincipal LoginUser user,
+                                                             @RequestParam(defaultValue = "30") int days) {
+        return ApiResponse.success(studyService.recentCheckins(user.id(), days));
     }
 }
