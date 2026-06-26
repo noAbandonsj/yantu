@@ -1,11 +1,11 @@
 <template>
-  <el-card shadow="never">
-    <template #header>
-      <div class="card-header">
-        <span>错题本</span>
+  <div class="page">
+    <PageHeader title="错题本" subtitle="记录与回顾，把错过的题变成拿分的题">
+      <template #actions>
         <el-button type="primary" @click="openCreate">添加错题</el-button>
-      </div>
-    </template>
+      </template>
+    </PageHeader>
+    <el-card shadow="never">
 
     <el-form inline>
       <el-form-item label="科目">
@@ -86,6 +86,7 @@
       </template>
     </el-dialog>
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -95,6 +96,7 @@ import {
   listWrongQuestions, createWrongQuestion, updateWrongQuestion, deleteWrongQuestion, updateMastery,
   type WrongQuestion, type WrongQuestionRequest, type WrongQuestionQuery
 } from '../../api/wrongQuestions'
+import PageHeader from '../../components/PageHeader.vue'
 
 const list = ref<WrongQuestion[]>([])
 const loading = ref(false)
@@ -224,6 +226,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.card-header { display: flex; justify-content: space-between; align-items: center; }
+.page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 </style>

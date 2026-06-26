@@ -1,0 +1,189 @@
+/*
+ * 研途助手 · Design tokens
+ * ------------------------------------------------------------------
+ * Two themes ship: 「墨韵·朱砂」(ink, light, default) and 「夜读」(night, dark).
+ * Every color in the app reads from these variables, so theme switching is
+ * just swapping the values under [data-theme]. Element Plus's own --el-*
+ * variables are wired to the same tokens below, so el-* components follow
+ * the active theme automatically.
+ */
+
+:root,
+[data-theme='ink'] {
+  /* Surfaces — rice paper, not the AI-cream default */
+  --paper: #f1efe9;
+  --paper-2: #ece9e1;
+  --surface: #fbfaf6;
+  --surface-2: #f5f2ea;
+  --surface-3: #efebe1;
+
+  /* Ink — warm black, soft grays */
+  --ink: #1c1a17;
+  --ink-soft: #4a463e;
+  --ink-faint: #8a8478;
+  --ink-ghost: #b6b0a3;
+
+  /* Lines */
+  --line: #e0dbd0;
+  --line-soft: #ebe7dc;
+
+  /* Accent — cinnabar 朱砂, the exam-seal red */
+  --cinnabar: #b83a2b;
+  --cinnabar-deep: #9a2e21;
+  --cinnabar-soft: #f3e0dc;
+  --cinnabar-ink: #7a2519;
+
+  /* Secondary — banker's-lamp green */
+  --lamp: #2f5d50;
+  --lamp-deep: #244a40;
+  --lamp-soft: #e2ede9;
+
+  /* Tertiary — aged gold / ink-stone blue */
+  --gold: #b68a3e;
+  --gold-soft: #f1e7d2;
+  --ink-blue: #3a5575;
+  --ink-blue-soft: #e2e8ef;
+
+  /* Status */
+  --danger: #c0392b;
+  --danger-soft: #f6e1dd;
+
+  /* Type scale */
+  --fs-display: 30px;
+  --fs-h1: 22px;
+  --fs-h2: 18px;
+  --fs-h3: 15px;
+  --fs-body: 14px;
+  --fs-sm: 13px;
+  --fs-xs: 12px;
+  --fs-stat: 46px;
+
+  --lh-tight: 1.2;
+  --lh-base: 1.6;
+
+  /* Radius — small, architectural, paper-like */
+  --radius: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  /* Shadow — soft, warm */
+  --shadow-sm: 0 1px 2px rgba(28, 26, 23, 0.04);
+  --shadow: 0 1px 2px rgba(28, 26, 23, 0.04), 0 8px 24px rgba(28, 26, 23, 0.06);
+  --shadow-lg: 0 4px 12px rgba(28, 26, 23, 0.06), 0 24px 48px rgba(28, 26, 23, 0.1);
+
+  /* Element Plus mapping — one source of truth */
+  --el-color-primary: var(--cinnabar);
+  --el-color-primary-light-3: #c86254;
+  --el-color-primary-light-5: #d5887c;
+  --el-color-primary-light-7: #e3aea6;
+  --el-color-primary-light-8: #ecc3bd;
+  --el-color-primary-light-9: var(--cinnabar-soft);
+  --el-color-primary-dark-2: var(--cinnabar-deep);
+
+  --el-color-success: var(--lamp);
+  --el-color-success-light-9: var(--lamp-soft);
+  --el-color-warning: var(--gold);
+  --el-color-warning-light-9: var(--gold-soft);
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-9: var(--danger-soft);
+  --el-color-info: var(--ink-blue);
+  --el-color-info-light-9: var(--ink-blue-soft);
+
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--paper);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color: var(--surface-2);
+  --el-fill-color-light: var(--surface-2);
+  --el-fill-color-lighter: var(--surface);
+  --el-fill-color-blank: var(--surface);
+
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink-soft);
+  --el-text-color-secondary: var(--ink-faint);
+  --el-text-color-placeholder: var(--ink-ghost);
+
+  --el-border-color: var(--line);
+  --el-border-color-light: var(--line-soft);
+  --el-border-color-lighter: var(--line-soft);
+  --el-border-color-extra-light: var(--line-soft);
+
+  --el-border-radius-base: var(--radius);
+  --el-border-radius-small: 3px;
+  --el-box-shadow: var(--shadow);
+  --el-box-shadow-light: var(--shadow-sm);
+  --el-font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+}
+
+/* 「夜读」— night study, warm dark, lamp-glow accent */
+[data-theme='night'] {
+  --paper: #16140f;
+  --paper-2: #100e0a;
+  --surface: #1f1c16;
+  --surface-2: #2a261e;
+  --surface-3: #322d24;
+
+  --ink: #ede8dc;
+  --ink-soft: #b8b0a0;
+  --ink-faint: #8a8270;
+  --ink-ghost: #6b6457;
+
+  --line: #322d23;
+  --line-soft: #28241c;
+
+  --cinnabar: #d9543f;
+  --cinnabar-deep: #bf4029;
+  --cinnabar-soft: #3a211c;
+  --cinnabar-ink: #f1a99a;
+
+  --lamp: #4e9e89;
+  --lamp-deep: #3c7d6c;
+  --lamp-soft: #1e332e;
+
+  --gold: #d2a85c;
+  --gold-soft: #382e1b;
+  --ink-blue: #7b9cc2;
+  --ink-blue-soft: #1f2a36;
+
+  --danger: #e05743;
+  --danger-soft: #3a211c;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.4), 0 24px 56px rgba(0, 0, 0, 0.55);
+
+  --el-color-primary: var(--cinnabar);
+  --el-color-primary-light-3: #df7868;
+  --el-color-primary-light-5: #e69487;
+  --el-color-primary-light-7: #eeb3a8;
+  --el-color-primary-light-8: #f2c5bc;
+  --el-color-primary-light-9: var(--cinnabar-soft);
+  --el-color-primary-dark-2: var(--cinnabar-deep);
+
+  --el-color-success: var(--lamp);
+  --el-color-success-light-9: var(--lamp-soft);
+  --el-color-warning: var(--gold);
+  --el-color-warning-light-9: var(--gold-soft);
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-9: var(--danger-soft);
+  --el-color-info: var(--ink-blue);
+  --el-color-info-light-9: var(--ink-blue-soft);
+
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--paper);
+  --el-bg-color-overlay: var(--surface-2);
+  --el-fill-color: var(--surface-2);
+  --el-fill-color-light: var(--surface-2);
+  --el-fill-color-lighter: var(--surface);
+  --el-fill-color-blank: var(--surface);
+
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink-soft);
+  --el-text-color-secondary: var(--ink-faint);
+  --el-text-color-placeholder: var(--ink-ghost);
+
+  --el-border-color: var(--line);
+  --el-border-color-light: var(--line-soft);
+  --el-border-color-lighter: var(--line-soft);
+  --el-border-color-extra-light: var(--line-soft);
+}

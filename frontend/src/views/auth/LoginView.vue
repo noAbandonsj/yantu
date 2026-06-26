@@ -56,11 +56,10 @@ async function onSubmit() {
 <style scoped>
 .form-footer {
   text-align: center;
-  font-size: 13px;
-  color: #909399;
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
 }
 .form-footer a {
-  color: #409eff;
-  text-decoration: none;
+  color: var(--cinnabar);
 }
 </style>

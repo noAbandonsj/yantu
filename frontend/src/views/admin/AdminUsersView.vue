@@ -1,6 +1,7 @@
 <template>
-  <el-card shadow="never">
-    <template #header>用户管理</template>
+  <div class="page">
+    <PageHeader title="用户管理" subtitle="查看与启用 / 禁用平台用户" />
+    <el-card shadow="never">
 
     <el-form inline>
       <el-form-item label="关键词">
@@ -58,12 +59,14 @@
       @size-change="load"
     />
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminUsers, updateUserStatus, type AdminUser, type AdminUserQuery } from '../../api/admin'
+import PageHeader from '../../components/PageHeader.vue'
 
 const list = ref<AdminUser[]>([])
 const loading = ref(false)
@@ -100,5 +103,6 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 </style>

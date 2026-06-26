@@ -1,37 +1,46 @@
 <template>
   <div class="statistics">
+    <PageHeader title="学习统计" subtitle="回顾近期学习节奏与计划进度" />
+
     <el-row :gutter="20">
-      <el-col :span="6" v-for="card in cards" :key="card.label">
-        <el-card shadow="hover" class="stat-card">
-          <div class="stat-label">{{ card.label }}</div>
-          <div class="stat-value">{{ card.value }}<span class="unit">{{ card.unit }}</span></div>
-        </el-card>
+      <el-col :xs="12" :sm="6" v-for="card in cards" :key="card.label">
+        <StatCard :label="card.label" :value="card.value" :unit="card.unit" />
       </el-col>
     </el-row>
 
     <el-row :gutter="20" class="chart-row">
-      <el-col :span="14">
+      <el-col :xs="24" :md="14">
         <el-card shadow="never">
           <template #header>
-            <div class="card-header">
-              <span>每日学习时长（最近 7 天）</span>
+            <div class="card-head">
+              <span class="card-head__title t-display">每日学习时长</span>
+              <span class="card-head__sub">最近 7 天 · 分钟</span>
             </div>
           </template>
           <div ref="dailyChartEl" class="chart"></div>
         </el-card>
       </el-col>
-      <el-col :span="10">
+      <el-col :xs="24" :md="10">
         <el-card shadow="never">
-          <template #header>科目分布（本月）</template>
+          <template #header>
+            <div class="card-head">
+              <span class="card-head__title t-display">科目分布</span>
+              <span class="card-head__sub">本月 · 分钟</span>
+            </div>
+          </template>
           <div ref="subjectChartEl" class="chart"></div>
         </el-card>
       </el-col>
     </el-row>
 
     <el-card shadow="never" class="progress-card">
-      <template #header>计划进度</template>
+      <template #header>
+        <div class="card-head">
+          <span class="card-head__title t-display">计划进度</span>
+        </div>
+      </template>
       <div v-for="p in plans" :key="p.planId" class="progress-item">
-        <div class="progress-label">{{ p.title }}（{{ p.subject }}）</div>
+        <div class="progress-label">{{ p.title }}<span class="progress-sub">（{{ p.subject }}）</span></div>
         <el-progress :percentage="p.progress" :status="p.progress >= 100 ? 'success' : ''" />
       </div>
       <el-empty v-if="!plans.length" description="暂无计划" />
@@ -47,6 +56,9 @@ import {
   getOverview, getDaily, getSubjects, getPlanProgress,
   type Overview, type DailyMinutes, type SubjectMinutes, type PlanProgress
 } from '../../api/statistics'
+import { chartTheme, useChartTheme } from '../../composables/useChartTheme'
+import PageHeader from '../../components/PageHeader.vue'
+import StatCard from '../../components/StatCard.vue'
 
 const overview = ref<Overview | null>(null)
 const daily = ref<DailyMinutes[]>([])
@@ -70,26 +82,62 @@ const cards = computed(() => {
 
 function renderDaily() {
   if (!dailyChartEl.value) return
+  const t = chartTheme()
   if (!dailyChart) dailyChart = echarts.init(dailyChartEl.value)
   dailyChart.setOption({
-    tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: daily.value.map((d) => d.date) },
-    yAxis: { type: 'value', name: '分钟' },
-    series: [{ type: 'line', smooth: true, areaStyle: {}, data: daily.value.map((d) => d.minutes) }]
+    tooltip: { trigger: 'axis', backgroundColor: t.paper, borderColor: t.line, textStyle: { color: t.ink } },
+    grid: { left: 36, right: 16, top: 16, bottom: 28 },
+    xAxis: {
+      type: 'category',
+      data: daily.value.map((d) => d.date.slice(5)),
+      axisLine: { lineStyle: { color: t.line } },
+      axisLabel: { color: t.inkFaint, fontSize: 11 },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: t.line } },
+      axisLabel: { color: t.inkFaint, fontSize: 11 }
+    },
+    series: [{
+      type: 'line',
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 6,
+      data: daily.value.map((d) => d.minutes),
+      lineStyle: { color: t.cinnabar, width: 2 },
+      itemStyle: { color: t.cinnabar },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(184,58,43,0.18)' },
+          { offset: 1, color: 'rgba(184,58,43,0.01)' }
+        ])
+      }
+    }]
   })
 }
 
 function renderSubject() {
   if (!subjectChartEl.value) return
+  const t = chartTheme()
   if (!subjectChart) subjectChart = echarts.init(subjectChartEl.value)
   subjectChart.setOption({
-    tooltip: { trigger: 'item' },
-    legend: { bottom: 0 },
+    tooltip: { trigger: 'item', backgroundColor: t.paper, borderColor: t.line, textStyle: { color: t.ink } },
+    legend: { bottom: 0, textStyle: { color: t.inkFaint } },
     series: [{
-      type: 'pie', radius: ['40%', '70%'],
+      type: 'pie',
+      radius: ['42%', '70%'],
+      itemStyle: { borderColor: t.paper, borderWidth: 2 },
+      label: { color: t.inkSoft },
+      color: t.palette,
       data: subjects.value.map((s) => ({ name: s.subject, value: s.minutes }))
     }]
   })
+}
+
+function renderAll() {
+  renderDaily()
+  renderSubject()
 }
 
 function onResize() {
@@ -107,8 +155,7 @@ async function load() {
     subjects.value = s
     plans.value = p
     await nextTick()
-    renderDaily()
-    renderSubject()
+    renderAll()
   } catch (err: unknown) {
     ElMessage.error('加载统计数据失败')
   }
@@ -123,16 +170,47 @@ onUnmounted(() => {
   dailyChart?.dispose()
   subjectChart?.dispose()
 })
+
+// Re-theme charts when the active theme changes.
+useChartTheme(renderAll)
 </script>
 
 <style scoped>
-.stat-card { text-align: center; }
-.stat-label { color: #909399; font-size: 14px; }
-.stat-value { font-size: 28px; font-weight: 600; color: #303133; margin-top: 8px; }
-.unit { font-size: 13px; color: #909399; margin-left: 4px; font-weight: normal; }
-.chart-row { margin-top: 20px; }
-.chart { height: 320px; }
-.progress-card { margin-top: 20px; }
-.progress-item { margin-bottom: 16px; }
-.progress-label { margin-bottom: 6px; color: #606266; }
+.chart-row {
+  margin-top: 20px;
+}
+.chart {
+  height: 320px;
+}
+.progress-card {
+  margin-top: 20px;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.card-head__title {
+  font-size: var(--fs-h3);
+  color: var(--ink);
+}
+.card-head__sub {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+}
+.progress-item {
+  margin-bottom: 18px;
+}
+.progress-item:last-child {
+  margin-bottom: 0;
+}
+.progress-label {
+  margin-bottom: 8px;
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+}
+.progress-sub {
+  color: var(--ink-faint);
+}
 </style>

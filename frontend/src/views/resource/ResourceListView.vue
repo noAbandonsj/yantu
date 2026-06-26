@@ -1,11 +1,11 @@
 <template>
-  <el-card shadow="never">
-    <template #header>
-      <div class="card-header">
-        <span>资料中心</span>
+  <div class="page">
+    <PageHeader title="资料中心" subtitle="共享与下载学习资料，互助前行">
+      <template #actions>
         <el-button type="primary" @click="uploadVisible = true">上传资料</el-button>
-      </div>
-    </template>
+      </template>
+    </PageHeader>
+    <el-card shadow="never">
 
     <el-form inline>
       <el-form-item label="关键词">
@@ -61,12 +61,14 @@
       </template>
     </el-dialog>
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
 import { listApprovedResources, uploadResource, downloadResource, type ResourceItem, type ResourceQuery } from '../../api/resources'
+import PageHeader from '../../components/PageHeader.vue'
 
 const list = ref<ResourceItem[]>([])
 const loading = ref(false)
@@ -147,6 +149,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.card-header { display: flex; justify-content: space-between; align-items: center; }
+.page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 </style>

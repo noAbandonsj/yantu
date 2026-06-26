@@ -26,3 +26,7 @@ yantu-uploads/
 
 .DS_Store
 Thumbs.db
+
+# Playwright MCP debug artifacts
+.playwright-mcp/
+auth-login.png

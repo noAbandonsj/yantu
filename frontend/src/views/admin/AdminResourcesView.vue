@@ -1,6 +1,7 @@
 <template>
-  <el-card shadow="never">
-    <template #header>资料审核</template>
+  <div class="page">
+    <PageHeader title="资料审核" subtitle="审核用户上传的资料，维护资料质量" />
+    <el-card shadow="never">
 
     <el-form inline>
       <el-form-item label="状态">
@@ -56,6 +57,7 @@
       </template>
     </el-dialog>
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -63,6 +65,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminResources, reviewResource } from '../../api/admin'
 import type { ResourceItem } from '../../api/resources'
+import PageHeader from '../../components/PageHeader.vue'
 
 const list = ref<ResourceItem[]>([])
 const loading = ref(false)
@@ -149,5 +152,6 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 </style>

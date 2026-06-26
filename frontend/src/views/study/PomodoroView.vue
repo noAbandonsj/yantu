@@ -1,6 +1,7 @@
 <template>
-  <el-card shadow="never">
-    <template #header>番茄钟</template>
+  <div class="page">
+    <PageHeader title="番茄钟" subtitle="专注一段，丈量今日的努力" />
+    <el-card shadow="never">
 
     <div v-if="running" class="timer-running">
       <div class="timer-display">{{ display }}</div>
@@ -26,12 +27,14 @@
       </el-form>
     </div>
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getRunning, startTimer, completeTimer, cancelTimer, type StudyRecord } from '../../api/study'
+import PageHeader from '../../components/PageHeader.vue'
 
 const running = ref<StudyRecord | null>(null)
 const starting = ref(false)
@@ -136,10 +139,19 @@ onUnmounted(stopTick)
 </script>
 
 <style scoped>
-.timer-running { text-align: center; padding: 20px 0; }
-.timer-display { font-size: 64px; font-weight: 700; color: #409eff; font-variant-numeric: tabular-nums; }
-.timer-meta { color: #909399; margin: 12px 0 24px; }
+.page { max-width: 720px; }
+.timer-running { text-align: center; padding: 28px 0 12px; }
+.timer-display {
+  font-size: 72px;
+  font-weight: 700;
+  color: var(--cinnabar);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.timer-meta { color: var(--ink-faint); margin: 14px 0 28px; font-size: var(--fs-sm); }
 .timer-actions { display: flex; gap: 12px; justify-content: center; }
 .timer-start { padding: 20px 0; }
-.unit { margin-left: 8px; color: #909399; }
+.unit { margin-left: 8px; color: var(--ink-faint); }
 </style>

@@ -1,6 +1,7 @@
 <template>
-  <el-card shadow="never">
-    <template #header>个人资料</template>
+  <div class="page">
+    <PageHeader title="个人资料" subtitle="管理你的账号信息与密码" />
+    <el-card shadow="never">
     <el-form ref="profileRef" :model="profileForm" :rules="profileRules" label-width="100px" style="max-width: 480px">
       <el-form-item label="用户名">
         <el-input :model-value="profile.username" disabled />
@@ -35,12 +36,14 @@
       </el-form-item>
     </el-form>
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { getProfile, updateProfile, changePassword, type UserProfile } from '../../api/users'
+import PageHeader from '../../components/PageHeader.vue'
 
 const profileRef = ref<FormInstance>()
 const pwdRef = ref<FormInstance>()
@@ -120,3 +123,7 @@ async function savePassword() {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.page { max-width: 720px; }
+</style>

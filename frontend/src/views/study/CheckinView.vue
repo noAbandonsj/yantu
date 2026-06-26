@@ -1,6 +1,7 @@
 <template>
-  <el-card shadow="never">
-    <template #header>每日打卡</template>
+  <div class="page">
+    <PageHeader title="每日打卡" subtitle="一日一签，让坚持成为习惯" />
+    <el-card shadow="never">
     <el-alert v-if="todayChecked" type="success" :closable="false" show-icon class="alert">
       今天已经打卡啦，继续加油！累计今日学习 {{ todayMinutes }} 分钟。
     </el-alert>
@@ -25,12 +26,14 @@
       <el-table-column prop="remark" label="备注" />
     </el-table>
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { checkin, recentCheckins, type CheckinRecord } from '../../api/study'
+import PageHeader from '../../components/PageHeader.vue'
 
 const remark = ref('')
 const loading = ref(false)
@@ -67,5 +70,6 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { max-width: 900px; }
 .alert { margin-bottom: 16px; }
 </style>

@@ -1,11 +1,11 @@
 <template>
-  <el-card shadow="never">
-    <template #header>
-      <div class="card-header">
-        <span>学习计划</span>
+  <div class="page">
+    <PageHeader title="学习计划" subtitle="规划每日目标，把长路拆成可走的步">
+      <template #actions>
         <el-button type="primary" @click="openCreate">新建计划</el-button>
-      </div>
-    </template>
+      </template>
+    </PageHeader>
+    <el-card shadow="never">
 
     <el-form inline>
       <el-form-item label="状态">
@@ -74,6 +74,7 @@
       </template>
     </el-dialog>
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -83,6 +84,7 @@ import {
   listPlans, createPlan, updatePlan, deletePlan, updatePlanStatus,
   type Plan, type PlanRequest, type PlanQuery
 } from '../../api/plans'
+import PageHeader from '../../components/PageHeader.vue'
 
 const plans = ref<Plan[]>([])
 const loading = ref(false)
@@ -195,7 +197,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.card-header { display: flex; justify-content: space-between; align-items: center; }
+.page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
-.unit { margin-left: 8px; color: #909399; }
+.unit { margin-left: 8px; color: var(--ink-faint); }
 </style>

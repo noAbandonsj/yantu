@@ -1,11 +1,11 @@
 <template>
-  <el-card shadow="never">
-    <template #header>
-      <div class="card-header">
-        <span>我的资料</span>
+  <div class="page">
+    <PageHeader title="我的资料" subtitle="管理你上传的资料与审核状态">
+      <template #actions>
         <el-button type="primary" @click="$router.push('/resources')">去上传</el-button>
-      </div>
-    </template>
+      </template>
+    </PageHeader>
+    <el-card shadow="never">
 
     <el-form inline>
       <el-form-item label="状态">
@@ -52,12 +52,14 @@
       @size-change="load"
     />
   </el-card>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { myResources, downloadResource, deleteResource, type ResourceItem, type ResourceQuery } from '../../api/resources'
+import PageHeader from '../../components/PageHeader.vue'
 
 const list = ref<ResourceItem[]>([])
 const loading = ref(false)
@@ -107,6 +109,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.card-header { display: flex; justify-content: space-between; align-items: center; }
+.page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 </style>
