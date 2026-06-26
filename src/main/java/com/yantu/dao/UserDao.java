@@ -1,5 +1,6 @@
 package com.yantu.dao;
 
+import com.yantu.dto.PageResult;
 import com.yantu.entity.User;
 
 public interface UserDao {
@@ -17,4 +18,8 @@ public interface UserDao {
     void updatePasswordHash(Long userId, String passwordHash);
 
     boolean existsByEmail(String email);
+
+    PageResult<User> findAdminPage(int page, int size, String keyword, String status);
+
+    boolean updateStatus(Long userId, String status);
 }

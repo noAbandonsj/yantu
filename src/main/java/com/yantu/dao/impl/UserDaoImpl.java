@@ -1,10 +1,13 @@
 package com.yantu.dao.impl;
 
 import com.yantu.dao.UserDao;
+import com.yantu.dto.PageResult;
 import com.yantu.entity.User;
 import com.yantu.util.DbUtil;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class UserDaoImpl implements UserDao {
 
@@ -122,6 +125,96 @@ public class UserDaoImpl implements UserDao {
             throw new RuntimeException("检查邮箱失败", e);
         }
         return false;
+    }
+
+    @Override
+    public PageResult<User> findAdminPage(int page, int size, String keyword, String status) {
+        List<Object> params = new ArrayList<>();
+        StringBuilder where = new StringBuilder("WHERE 1=1");
+        if (keyword != null && !keyword.isBlank()) {
+            where.append(" AND (username LIKE ? OR nickname LIKE ? OR email LIKE ?)");
+            String like = "%" + keyword.trim() + "%";
+            params.add(like);
+            params.add(like);
+            params.add(like);
+        }
+        if (status != null && !status.isBlank()) {
+            where.append(" AND status = ?");
+            params.add(status.trim());
+        }
+        long total = countAdmin(where.toString(), params);
+        List<User> items = findAdminPage(where.toString(), params, page, size);
+        return new PageResult<>(items, page, size, total);
+    }
+
+    @Override
+    public boolean updateStatus(Long userId, String status) {
+        String sql = "UPDATE app_user SET status = ? WHERE id = ?";
+        try (Connection conn = DbUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, status);
+            ps.setLong(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("更新用户状态失败", e);
+        }
+    }
+
+    private long countAdmin(String whereClause, List<Object> params) {
+        String sql = "SELECT COUNT(*) FROM app_user " + whereClause;
+        try (Connection conn = DbUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            bind(ps, params);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("统计用户数量失败", e);
+        }
+    }
+
+    private List<User> findAdminPage(String whereClause, List<Object> params, int page, int size) {
+        List<User> items = new ArrayList<>();
+        String sql = "SELECT id, username, nickname, email, role, status, "
+                + "last_login_time, create_time, update_time FROM app_user "
+                + whereClause + " ORDER BY create_time DESC LIMIT ? OFFSET ?";
+        try (Connection conn = DbUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            bind(ps, params);
+            ps.setInt(params.size() + 1, size);
+            ps.setInt(params.size() + 2, (page - 1) * size);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    items.add(mapAdminRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("查询用户列表失败", e);
+        }
+        return items;
+    }
+
+    private void bind(PreparedStatement ps, List<Object> params) throws SQLException {
+        for (int i = 0; i < params.size(); i++) {
+            ps.setObject(i + 1, params.get(i));
+        }
+    }
+
+    private User mapAdminRow(ResultSet rs) throws SQLException {
+        User user = new User();
+        user.setId(rs.getLong("id"));
+        user.setUsername(rs.getString("username"));
+        user.setNickname(rs.getString("nickname"));
+        user.setEmail(rs.getString("email"));
+        user.setRole(rs.getString("role"));
+        user.setStatus(rs.getString("status"));
+        Timestamp lastLogin = rs.getTimestamp("last_login_time");
+        if (lastLogin != null) {
+            user.setLastLoginTime(lastLogin.toLocalDateTime());
+        }
+        user.setCreateTime(rs.getTimestamp("create_time").toLocalDateTime());
+        user.setUpdateTime(rs.getTimestamp("update_time").toLocalDateTime());
+        return user;
     }
 
     private User mapRow(ResultSet rs) throws SQLException {
