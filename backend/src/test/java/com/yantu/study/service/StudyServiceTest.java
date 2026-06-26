@@ -21,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,14 +52,19 @@ class StudyServiceTest {
     }
 
     @Test
-    void multipleCheckinsOnSameDaySucceed() {
-        // Daily check-in allows multiple entries per day; neither call should throw.
-        when(checkinMapper.insert(any(Checkin.class))).thenReturn(1);
+    void duplicateCheckinReturnsConflict() {
+        // Service rule: a user may only check in once per day. When a row for today
+        // already exists, StudyService.checkin must throw 409 "今天已经打卡" and
+        // must NOT insert a second row. The DB UNIQUE KEY uk_checkin_user_date is
+        // a hard backstop, but the service-layer guard is what produces the
+        // user-friendly 409 instead of a raw DuplicateKeyException.
+        when(checkinMapper.exists(any(Wrapper.class))).thenReturn(true);
 
-        studyService.checkin(1L, new CheckinRequest("今天完成复习"));
-        studyService.checkin(1L, new CheckinRequest("再学一会儿"));
+        assertThatThrownBy(() -> studyService.checkin(1L, new CheckinRequest("再打卡一次")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("今天已经打卡");
 
-        verify(checkinMapper, times(2)).insert(any(Checkin.class));
+        verify(checkinMapper, never()).insert(any(Checkin.class));
     }
 
     @Test

@@ -57,6 +57,17 @@ class StatisticsServiceTest {
         OverviewResponse overview = statisticsService.overview(1L);
 
         assertThat(overview.todayMinutes()).isEqualTo(60);
+        assertThat(overview.todayChecked()).isFalse();
+    }
+
+    @Test
+    void overviewReportsTodayCheckedWhenCheckinRowExists() {
+        when(recordMapper.selectList(any(Wrapper.class))).thenReturn(List.of());
+        when(checkinMapper.exists(any(Wrapper.class))).thenReturn(true);
+
+        OverviewResponse overview = statisticsService.overview(1L);
+
+        assertThat(overview.todayChecked()).isTrue();
     }
 
     private StudyRecord completedRecord(LocalDate date, int minutes) {

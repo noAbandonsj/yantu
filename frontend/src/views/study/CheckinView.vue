@@ -2,20 +2,18 @@
   <div class="page">
     <PageHeader title="每日打卡" subtitle="一日一签，让坚持成为习惯" />
     <el-card shadow="never">
-    <el-alert :type="todayCheckinCount > 0 ? 'success' : 'info'" :closable="false" show-icon class="alert">
-      <template v-if="todayCheckinCount > 0">
-        今天已经打卡 {{ todayCheckinCount }} 次，继续加油！累计今日学习 {{ todayMinutes }} 分钟，可继续打卡。
-      </template>
-      <template v-else>
-        今天还没有打卡，点击下方按钮完成今日打卡。
-      </template>
+    <el-alert v-if="todayChecked" type="success" :closable="false" show-icon class="alert">
+      今天已经打卡啦，继续加油！累计今日学习 {{ todayMinutes }} 分钟。
+    </el-alert>
+    <el-alert v-else type="info" :closable="false" show-icon class="alert">
+      今天还没有打卡，点击下方按钮完成今日打卡。
     </el-alert>
     <el-form inline>
       <el-form-item label="备注">
         <el-input v-model="remark" placeholder="今日学习心得（选填）" style="width: 320px" />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :loading="loading" @click="doCheckin">立即打卡</el-button>
+        <el-button type="primary" :loading="loading" :disabled="todayChecked" @click="doCheckin">立即打卡</el-button>
       </el-form-item>
     </el-form>
 
@@ -42,7 +40,7 @@ const loading = ref(false)
 const records = ref<CheckinRecord[]>([])
 
 const today = new Date().toISOString().slice(0, 10)
-const todayCheckinCount = computed(() => records.value.filter((r) => r.checkinDate === today).length)
+const todayChecked = computed(() => records.value.some((r) => r.checkinDate === today))
 const todayMinutes = computed(() => records.value.find((r) => r.checkinDate === today)?.studyMinutes ?? 0)
 
 async function load() {

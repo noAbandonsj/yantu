@@ -12,6 +12,7 @@ export interface Overview {
   weekMinutes: number
   monthMinutes: number
   checkinStreak: number
+  todayChecked: boolean
 }
 
 export interface DailyMinutes {

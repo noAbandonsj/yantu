@@ -99,10 +99,10 @@ const greeting = computed(() => {
   return `${slot}，${name}。今天也要坚持学习哦。`
 })
 
-// Earliest checkin record date we know of is "today" if streak just incremented.
-// The overview endpoint exposes streak but not today's check-in flag, so we
-// treat a non-zero todayMinutes as a proxy for "already studied today".
-const todayChecked = computed(() => (overview.value?.todayMinutes ?? 0) > 0)
+// Server-side authoritative flag: a checkin row for today exists in the
+// checkin table. Sourced from GET /api/statistics/overview.todayChecked, so
+// the dashboard and the checkin page stay in lockstep regardless of timezone.
+const todayChecked = computed(() => overview.value?.todayChecked ?? false)
 
 const streakHint = computed(() =>
   todayChecked.value ? '今日已打卡，保持节奏' : '今日还未打卡，去记录一下吧'

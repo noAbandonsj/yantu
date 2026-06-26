@@ -41,7 +41,7 @@ public class StatisticsService {
         int todayMinutes = sumBetween(records, today, today);
         int weekMinutes = sumBetween(records, today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)), today);
         int monthMinutes = records.stream().mapToInt(this::minutes).sum();
-        return new OverviewResponse(todayMinutes, weekMinutes, monthMinutes, checkinStreak(userId));
+        return new OverviewResponse(todayMinutes, weekMinutes, monthMinutes, checkinStreak(userId), todayChecked(userId));
     }
 
     public List<DailyMinutesResponse> daily(Long userId, int days) {
@@ -123,5 +123,11 @@ public class StatisticsService {
             cursor = cursor.minusDays(1);
         }
         return streak;
+    }
+
+    private boolean todayChecked(Long userId) {
+        return checkinMapper.exists(new LambdaQueryWrapper<Checkin>()
+                .eq(Checkin::getUserId, userId)
+                .eq(Checkin::getCheckinDate, LocalDate.now()));
     }
 }

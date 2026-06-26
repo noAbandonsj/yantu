@@ -75,6 +75,7 @@ CREATE TABLE checkin (
   remark VARCHAR(200) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_checkin_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  UNIQUE KEY uk_checkin_user_date (user_id, checkin_date),
   KEY idx_checkin_user_date (user_id, checkin_date)
 ) ENGINE=InnoDB;
 
