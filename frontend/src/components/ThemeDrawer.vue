@@ -126,6 +126,16 @@ function choose(id: ThemeName) {
 .theme-swatch--night {
   background: #16140f;
 }
+.theme-swatch--grid {
+  background: #f3f5f7;
+  background-image:
+    linear-gradient(to right, rgba(80, 110, 140, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(80, 110, 140, 0.16) 1px, transparent 1px);
+  background-size: 11px 11px;
+}
+.theme-swatch--sakura {
+  background: #f7f1f0;
+}
 .theme-swatch__bar {
   position: absolute;
   left: 0;
@@ -136,6 +146,12 @@ function choose(id: ThemeName) {
 }
 .theme-swatch--night .theme-swatch__bar {
   background: #d9543f;
+}
+.theme-swatch--grid .theme-swatch__bar {
+  background: #2a648f;
+}
+.theme-swatch--sakura .theme-swatch__bar {
+  background: #a83d52;
 }
 .theme-swatch__dot {
   position: absolute;
@@ -148,6 +164,12 @@ function choose(id: ThemeName) {
 }
 .theme-swatch--night .theme-swatch__dot {
   background: #4e9e89;
+}
+.theme-swatch--grid .theme-swatch__dot {
+  background: #2f7d62;
+}
+.theme-swatch--sakura .theme-swatch__dot {
+  background: #6f8f6a;
 }
 .theme-option__text {
   display: flex;

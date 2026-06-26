@@ -9,7 +9,7 @@ import { ref, computed } from 'vue'
  * tokens.css, (2) add an entry to `themes` here. No other wiring needed.
  */
 
-export type ThemeName = 'ink' | 'night'
+export type ThemeName = 'ink' | 'night' | 'grid' | 'sakura'
 
 export interface ThemeOption {
   id: ThemeName
@@ -23,7 +23,9 @@ const STORAGE_KEY = 'yantu-theme'
 export const useThemeStore = defineStore('theme', () => {
   const themes: ThemeOption[] = [
     { id: 'ink', name: '墨韵·朱砂', desc: '宣纸底 · 朱砂印 · 浅色', dark: false },
-    { id: 'night', name: '夜读', desc: '夜色墨黑 · 暖光 · 深色', dark: true }
+    { id: 'night', name: '夜读', desc: '夜色墨黑 · 暖光 · 深色', dark: true },
+    { id: 'grid', name: '方眼', desc: '方格草纸 · 中性笔蓝 · 冷色', dark: false },
+    { id: 'sakura', name: '樱', desc: '樱色纸 · 梅色印 · 暖粉浅色', dark: false }
   ]
 
   const stored = (localStorage.getItem(STORAGE_KEY) as ThemeName | null) ?? 'ink'

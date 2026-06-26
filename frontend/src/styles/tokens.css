@@ -187,3 +187,166 @@
   --el-border-color-lighter: var(--line-soft);
   --el-border-color-extra-light: var(--line-soft);
 }
+
+/* 「樱」— cherry-blossom season, when 考研复试 lands in March–April. Warm
+ * sakura-petal paper with a 梅色 (deep plum-rose) accent — not hot pink,
+ * because light pink can't carry buttons/links at AA. The pinkness lives in
+ * the surfaces; the plum does the work. Signature is the ink itself: warm
+ * plum-brown 梅墨 instead of black, like 朱墨 on tinted paper. */
+[data-theme='sakura'] {
+  --paper: #f7f1f0;
+  --paper-2: #f1e8e6;
+  --surface: #fffdfc;
+  --surface-2: #f5ece9;
+  --surface-3: #eeddd8;
+
+  /* Ink — warm plum-brown, the page's signature (not neutral black) */
+  --ink: #3a2b2a;
+  --ink-soft: #6b5553;
+  --ink-faint: #9a8482;
+  --ink-ghost: #c2b0ad;
+
+  --line: #e6d6d2;
+  --line-soft: #efe3df;
+
+  /* Accent — 梅色 plum-rose, deep enough for AA text/buttons */
+  --cinnabar: #a83d52;
+  --cinnabar-deep: #8c2f42;
+  --cinnabar-soft: #f3e0e4;
+  --cinnabar-ink: #6e2433;
+
+  /* Secondary — fresh spring green */
+  --lamp: #6f8f6a;
+  --lamp-deep: #567354;
+  --lamp-soft: #e6efe2;
+
+  /* Tertiary — honey + wisteria mauve (kept off-pink so chart palette
+   * stays distinct from the plum primary) */
+  --gold: #c98a4e;
+  --gold-soft: #f6ead6;
+  --ink-blue: #8a6a8c;
+  --ink-blue-soft: #eee8f0;
+
+  --danger: #cc5a4a;
+  --danger-soft: #f7e2db;
+
+  /* Shadow — warm plum-tinted */
+  --shadow-sm: 0 1px 2px rgba(90, 50, 55, 0.05);
+  --shadow: 0 1px 2px rgba(90, 50, 55, 0.05), 0 8px 24px rgba(90, 50, 55, 0.07);
+  --shadow-lg: 0 4px 12px rgba(90, 50, 55, 0.07), 0 24px 48px rgba(90, 50, 55, 0.11);
+
+  --el-color-primary: var(--cinnabar);
+  --el-color-primary-light-3: #bf6a78;
+  --el-color-primary-light-5: #d0949d;
+  --el-color-primary-light-7: #e0bcc1;
+  --el-color-primary-light-8: #ead2d6;
+  --el-color-primary-light-9: var(--cinnabar-soft);
+  --el-color-primary-dark-2: var(--cinnabar-deep);
+
+  --el-color-success: var(--lamp);
+  --el-color-success-light-9: var(--lamp-soft);
+  --el-color-warning: var(--gold);
+  --el-color-warning-light-9: var(--gold-soft);
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-9: var(--danger-soft);
+  --el-color-info: var(--ink-blue);
+  --el-color-info-light-9: var(--ink-blue-soft);
+
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--paper);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color: var(--surface-2);
+  --el-fill-color-light: var(--surface-2);
+  --el-fill-color-lighter: var(--surface);
+  --el-fill-color-blank: var(--surface);
+
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink-soft);
+  --el-text-color-secondary: var(--ink-faint);
+  --el-text-color-placeholder: var(--ink-ghost);
+
+  --el-border-color: var(--line);
+  --el-border-color-light: var(--line-soft);
+  --el-border-color-lighter: var(--line-soft);
+  --el-border-color-extra-light: var(--line-soft);
+}
+ * The cold register the warm ink/night pair leaves open: morning library,
+ * 方眼草稿纸 and a blue gel pen. The signature is the faint grid on the page
+ * ground (see base.css) and the cinnabar→blue shift that turns the seal into
+ * a 蓝印 (a draft/copy stamp) — fitting for a study surface. */
+[data-theme='grid'] {
+  --paper: #f3f5f7;
+  --paper-2: #eceff2;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --surface-3: #e3e9ef;
+
+  --ink: #1f2630;
+  --ink-soft: #454f5d;
+  --ink-faint: #717c8e;
+  --ink-ghost: #a7b0bd;
+
+  --line: #d6dde4;
+  --line-soft: #e6ebf0;
+
+  /* Accent — ballpoint/gel-pen blue stands in for cinnabar */
+  --cinnabar: #2a648f;
+  --cinnabar-deep: #1f4d72;
+  --cinnabar-soft: #e3edf5;
+  --cinnabar-ink: #163e5e;
+
+  /* Secondary — sage green, cooler than the banker's-lamp warm green */
+  --lamp: #2f7d62;
+  --lamp-deep: #24614d;
+  --lamp-soft: #e1efe9;
+
+  /* Tertiary — cool amber + dusty indigo (kept off-blue so chart palette
+   * stays distinct from the primary ballpoint blue) */
+  --gold: #b9842a;
+  --gold-soft: #f3ead6;
+  --ink-blue: #5d5a8c;
+  --ink-blue-soft: #ebeaf3;
+
+  --danger: #c2453a;
+  --danger-soft: #f6e3df;
+
+  /* Shadow — cool graphite, not warm */
+  --shadow-sm: 0 1px 2px rgba(31, 38, 48, 0.05);
+  --shadow: 0 1px 2px rgba(31, 38, 48, 0.05), 0 8px 24px rgba(31, 38, 48, 0.07);
+  --shadow-lg: 0 4px 12px rgba(31, 38, 48, 0.07), 0 24px 48px rgba(31, 38, 48, 0.11);
+
+  --el-color-primary: var(--cinnabar);
+  --el-color-primary-light-3: #568aaf;
+  --el-color-primary-light-5: #80a8c2;
+  --el-color-primary-light-7: #aec3d6;
+  --el-color-primary-light-8: #c4d5e3;
+  --el-color-primary-light-9: var(--cinnabar-soft);
+  --el-color-primary-dark-2: var(--cinnabar-deep);
+
+  --el-color-success: var(--lamp);
+  --el-color-success-light-9: var(--lamp-soft);
+  --el-color-warning: var(--gold);
+  --el-color-warning-light-9: var(--gold-soft);
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-9: var(--danger-soft);
+  --el-color-info: var(--ink-blue);
+  --el-color-info-light-9: var(--ink-blue-soft);
+
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--paper);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color: var(--surface-2);
+  --el-fill-color-light: var(--surface-2);
+  --el-fill-color-lighter: var(--surface);
+  --el-fill-color-blank: var(--surface);
+
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink-soft);
+  --el-text-color-secondary: var(--ink-faint);
+  --el-text-color-placeholder: var(--ink-ghost);
+
+  --el-border-color: var(--line);
+  --el-border-color-light: var(--line-soft);
+  --el-border-color-lighter: var(--line-soft);
+  --el-border-color-extra-light: var(--line-soft);
+}
