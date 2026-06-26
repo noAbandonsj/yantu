@@ -5,13 +5,17 @@ import com.yantu.dao.UserDao;
 import com.yantu.dao.impl.ResourceFileDaoImpl;
 import com.yantu.dao.impl.UserDaoImpl;
 import com.yantu.dto.PageResult;
+import com.yantu.entity.ResourceFile;
 import com.yantu.entity.User;
+import com.yantu.exception.BusinessException;
 import com.yantu.exception.ForbiddenException;
 import com.yantu.exception.NotFoundException;
 import com.yantu.exception.ValidationException;
 import com.yantu.service.AdminService;
 import com.yantu.util.DateTimeUtil;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -61,6 +65,45 @@ public class AdminServiceImpl implements AdminService {
         if (!userDao.updateStatus(userId, status)) {
             throw new NotFoundException("用户不存在");
         }
+    }
+
+    private static final Set<String> RESOURCE_REVIEW_STATUSES = Set.of("APPROVED", "REJECTED", "OFFLINE");
+    private static final Map<String, String> RESOURCE_TRANSITIONS = Map.of(
+            "PENDING", "APPROVED|REJECTED",
+            "APPROVED", "OFFLINE");
+
+    @Override
+    public PageResult<ResourceFile> listResources(int page, int size, String status) {
+        String normalizedStatus = normalizeStatus(status);
+        if (normalizedStatus != null && !RESOURCE_REVIEW_STATUSES.contains(normalizedStatus)
+                && !"PENDING".equals(normalizedStatus)) {
+            throw new ValidationException("资料状态不合法");
+        }
+        return resourceFileDao.findAdminPage(page, size, normalizedStatus);
+    }
+
+    @Override
+    public void reviewResource(Long adminId, Long resourceId, String status, String rejectReason) {
+        if (status == null || !RESOURCE_REVIEW_STATUSES.contains(status)) {
+            throw new ValidationException("资料状态不合法");
+        }
+        ResourceFile resource = resourceFileDao.findById(resourceId);
+        if (resource == null) {
+            throw new NotFoundException("资料不存在");
+        }
+        String currentStatus = resource.getStatus();
+        String allowed = RESOURCE_TRANSITIONS.get(currentStatus);
+        if (allowed == null || !Arrays.asList(allowed.split("\\|")).contains(status)) {
+            throw new BusinessException("INVALID_STATUS", "资料当前状态不允许该操作", 409);
+        }
+        String reason = null;
+        if ("REJECTED".equals(status)) {
+            if (rejectReason == null || rejectReason.isBlank()) {
+                throw new ValidationException("拒绝原因不能为空");
+            }
+            reason = rejectReason.trim();
+        }
+        resourceFileDao.updateReviewStatus(resourceId, status, reason, adminId, nowSupplier.get());
     }
 
     private String normalizeStatus(String status) {

@@ -83,6 +83,79 @@ class AdminServiceTest {
         assertTrue(userDao.statusUpdated);
     }
 
+    @Test
+    void listResourcesPassesStatusFilter() {
+        FakeResourceFileDao resourceFileDao = new FakeResourceFileDao();
+        AdminService service = new AdminServiceImpl(new FakeUserDao(), resourceFileDao, () -> NOW);
+
+        service.listResources(1, 10, "PENDING");
+
+        assertEquals("PENDING", resourceFileDao.lastListStatus);
+    }
+
+    @Test
+    void reviewResourceApprovesPending() {
+        FakeResourceFileDao resourceFileDao = new FakeResourceFileDao();
+        resourceFileDao.findByIdResult = resource(3L, "PENDING");
+        AdminService service = new AdminServiceImpl(new FakeUserDao(), resourceFileDao, () -> NOW);
+
+        service.reviewResource(1L, 3L, "APPROVED", null);
+
+        assertEquals("APPROVED", resourceFileDao.updatedStatus);
+        assertEquals(1L, resourceFileDao.updatedReviewUserId);
+        assertEquals(NOW, resourceFileDao.updatedReviewTime);
+        assertTrue(resourceFileDao.reviewUpdated);
+    }
+
+    @Test
+    void reviewResourceRejectsPendingWithReason() {
+        FakeResourceFileDao resourceFileDao = new FakeResourceFileDao();
+        resourceFileDao.findByIdResult = resource(3L, "PENDING");
+        AdminService service = new AdminServiceImpl(new FakeUserDao(), resourceFileDao, () -> NOW);
+
+        service.reviewResource(1L, 3L, "REJECTED", "资料不清晰");
+
+        assertEquals("REJECTED", resourceFileDao.updatedStatus);
+        assertEquals("资料不清晰", resourceFileDao.updatedRejectReason);
+    }
+
+    @Test
+    void reviewResourceRequiresReasonWhenRejecting() {
+        FakeResourceFileDao resourceFileDao = new FakeResourceFileDao();
+        resourceFileDao.findByIdResult = resource(3L, "PENDING");
+        AdminService service = new AdminServiceImpl(new FakeUserDao(), resourceFileDao, () -> NOW);
+
+        assertThrows(ValidationException.class,
+                () -> service.reviewResource(1L, 3L, "REJECTED", "  "));
+    }
+
+    @Test
+    void reviewResourceRejectsInvalidTransition() {
+        FakeResourceFileDao resourceFileDao = new FakeResourceFileDao();
+        resourceFileDao.findByIdResult = resource(3L, "REJECTED");
+        AdminService service = new AdminServiceImpl(new FakeUserDao(), resourceFileDao, () -> NOW);
+
+        assertThrows(com.yantu.exception.BusinessException.class,
+                () -> service.reviewResource(1L, 3L, "APPROVED", null));
+    }
+
+    @Test
+    void reviewResourceRejectsMissingResource() {
+        FakeResourceFileDao resourceFileDao = new FakeResourceFileDao();
+        resourceFileDao.findByIdResult = null;
+        AdminService service = new AdminServiceImpl(new FakeUserDao(), resourceFileDao, () -> NOW);
+
+        assertThrows(NotFoundException.class,
+                () -> service.reviewResource(1L, 9L, "APPROVED", null));
+    }
+
+    private static ResourceFile resource(Long id, String status) {
+        ResourceFile resource = new ResourceFile();
+        resource.setId(id);
+        resource.setStatus(status);
+        return resource;
+    }
+
     static final class FakeUserDao implements UserDao {
         String lastKeyword;
         String lastStatus;
@@ -140,6 +213,15 @@ class AdminServiceTest {
     }
 
     static final class FakeResourceFileDao implements ResourceFileDao {
+        ResourceFile findByIdResult;
+        Long updatedResourceId;
+        String updatedStatus;
+        String updatedRejectReason;
+        Long updatedReviewUserId;
+        LocalDateTime updatedReviewTime;
+        String lastListStatus;
+        boolean reviewUpdated;
+
         @Override
         public PageResult<ResourceFile> findApprovedPage(int page, int size, String keyword, String fileType) {
             return new PageResult<>(new ArrayList<>(), page, size, 0);
@@ -152,7 +234,7 @@ class AdminServiceTest {
 
         @Override
         public ResourceFile findById(Long id) {
-            return null;
+            return findByIdResult;
         }
 
         @Override
@@ -173,6 +255,24 @@ class AdminServiceTest {
         @Override
         public boolean incrementDownloadCount(Long id) {
             return false;
+        }
+
+        @Override
+        public PageResult<ResourceFile> findAdminPage(int page, int size, String status) {
+            lastListStatus = status;
+            return new PageResult<>(new ArrayList<>(), page, size, 0);
+        }
+
+        @Override
+        public boolean updateReviewStatus(Long id, String status, String rejectReason,
+                                          Long reviewUserId, LocalDateTime reviewTime) {
+            updatedResourceId = id;
+            updatedStatus = status;
+            updatedRejectReason = rejectReason;
+            updatedReviewUserId = reviewUserId;
+            updatedReviewTime = reviewTime;
+            reviewUpdated = true;
+            return true;
         }
     }
 }

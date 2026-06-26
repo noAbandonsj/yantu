@@ -270,6 +270,17 @@ class ResourceServiceTest {
             incremented = true;
             return existing != null && existing.getId().equals(id);
         }
+
+        @Override
+        public PageResult<ResourceFile> findAdminPage(int page, int size, String status) {
+            return new PageResult<>(Collections.emptyList(), page, size, 0);
+        }
+
+        @Override
+        public boolean updateReviewStatus(Long id, String status, String rejectReason,
+                                          Long reviewUserId, java.time.LocalDateTime reviewTime) {
+            return existing != null && existing.getId().equals(id);
+        }
     }
 
     private static final class FakeResourceStorage implements ResourceFileStorage {

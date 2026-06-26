@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -119,6 +120,37 @@ public class ResourceFileDaoImpl implements ResourceFileDao {
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RuntimeException("更新下载次数失败", e);
+        }
+    }
+
+    @Override
+    public PageResult<ResourceFile> findAdminPage(int page, int size, String status) {
+        List<Object> params = new ArrayList<>();
+        StringBuilder where = new StringBuilder("WHERE 1=1");
+        if (status != null && !status.isBlank()) {
+            where.append(" AND status = ?");
+            params.add(status.trim());
+        }
+        long total = count(where.toString(), params);
+        List<ResourceFile> items = findPage(where.toString(), params, page, size);
+        return new PageResult<>(items, page, size, total);
+    }
+
+    @Override
+    public boolean updateReviewStatus(Long id, String status, String rejectReason,
+                                      Long reviewUserId, LocalDateTime reviewTime) {
+        String sql = "UPDATE resource_file SET status = ?, reject_reason = ?, "
+                + "review_user_id = ?, review_time = ? WHERE id = ?";
+        try (Connection conn = DbUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, status);
+            ps.setString(2, rejectReason);
+            ps.setLong(3, reviewUserId);
+            ps.setTimestamp(4, Timestamp.valueOf(reviewTime));
+            ps.setLong(5, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("更新资料审核状态失败", e);
         }
     }
 
