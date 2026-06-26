@@ -99,3 +99,117 @@ textarea {
     margin-top: 16px;
     color: var(--muted);
 }
+
+/* ---- Component styles (Bootstrap-like class names used across JSPs) ---- */
+.btn {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+}
+.btn:hover {
+    border-color: var(--primary);
+}
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+.btn-primary:hover {
+    opacity: 0.9;
+}
+.btn-danger {
+    background: #e5484d;
+    border-color: #e5484d;
+    color: #fff;
+}
+.btn-danger:hover {
+    opacity: 0.9;
+}
+.btn-sm {
+    padding: 4px 10px;
+    font-size: 13px;
+}
+
+.alert {
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+}
+.alert-success {
+    background: #e6f6ec;
+    border-color: #bfe6cd;
+    color: #1a7d3a;
+}
+.alert-danger {
+    background: #fdecec;
+    border-color: #f5c2c2;
+    color: #b42318;
+}
+
+.form-control {
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.table th,
+.table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+.table thead th {
+    background: #f0f3f9;
+    color: var(--muted);
+    font-weight: 600;
+}
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.card {
+    display: block;
+    padding: 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+}
+.card h3 {
+    margin: 0 0 6px;
+}
+.card p {
+    margin: 0;
+    color: var(--muted);
+}
+.card:hover {
+    border-color: var(--primary);
+}
+
+.admin-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
