@@ -1,0 +1,124 @@
+CREATE DATABASE IF NOT EXISTS yantu_assistant_v2
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_0900_ai_ci;
+USE yantu_assistant_v2;
+
+CREATE TABLE sys_user (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  username VARCHAR(30) NOT NULL,
+  password_hash VARCHAR(100) NOT NULL,
+  nickname VARCHAR(50) NOT NULL,
+  email VARCHAR(100) NULL,
+  avatar VARCHAR(255) NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'STUDENT',
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+  last_login_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_sys_user_username (username),
+  UNIQUE KEY uk_sys_user_email (email),
+  CONSTRAINT ck_sys_user_role CHECK (role IN ('STUDENT','ADMIN')),
+  CONSTRAINT ck_sys_user_status CHECK (status IN ('ACTIVE','DISABLED'))
+) ENGINE=InnoDB;
+
+CREATE TABLE study_plan (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(100) NOT NULL,
+  subject VARCHAR(30) NOT NULL,
+  daily_target_minutes INT NOT NULL,
+  start_date DATE NOT NULL,
+  target_date DATE NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+  remark VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_study_plan_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  CONSTRAINT ck_study_plan_minutes CHECK (daily_target_minutes BETWEEN 1 AND 1440),
+  CONSTRAINT ck_study_plan_dates CHECK (start_date <= target_date),
+  CONSTRAINT ck_study_plan_status CHECK (status IN ('ACTIVE','PAUSED','COMPLETED')),
+  KEY idx_study_plan_user_status (user_id, status),
+  KEY idx_study_plan_user_dates (user_id, start_date, target_date)
+) ENGINE=InnoDB;
+
+CREATE TABLE study_record (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  plan_id BIGINT NULL,
+  subject VARCHAR(30) NOT NULL,
+  record_type VARCHAR(20) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  planned_minutes INT NULL,
+  start_time DATETIME NOT NULL,
+  end_time DATETIME NULL,
+  duration_minutes INT NULL,
+  study_date DATE NOT NULL,
+  remark VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_study_record_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  CONSTRAINT fk_study_record_plan FOREIGN KEY (plan_id) REFERENCES study_plan(id) ON DELETE SET NULL,
+  CONSTRAINT ck_study_record_type CHECK (record_type IN ('POMODORO','MANUAL')),
+  CONSTRAINT ck_study_record_status CHECK (status IN ('RUNNING','COMPLETED','CANCELLED')),
+  CONSTRAINT ck_study_record_planned CHECK (planned_minutes IS NULL OR planned_minutes BETWEEN 1 AND 180),
+  CONSTRAINT ck_study_record_duration CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 0 AND 720),
+  KEY idx_study_record_user_status (user_id, status),
+  KEY idx_study_record_user_date (user_id, study_date),
+  KEY idx_study_record_plan (plan_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE checkin (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  checkin_date DATE NOT NULL,
+  study_minutes INT NOT NULL DEFAULT 0,
+  remark VARCHAR(200) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_checkin_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  UNIQUE KEY uk_checkin_user_date (user_id, checkin_date),
+  KEY idx_checkin_user_date (user_id, checkin_date)
+) ENGINE=InnoDB;
+
+CREATE TABLE wrong_question (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  subject VARCHAR(30) NOT NULL,
+  title VARCHAR(120) NOT NULL,
+  content TEXT NULL,
+  answer TEXT NULL,
+  analysis TEXT NULL,
+  image_url VARCHAR(255) NULL,
+  mastery_status VARCHAR(20) NOT NULL DEFAULT 'UNREVIEWED',
+  difficulty VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_wrong_question_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  CONSTRAINT ck_wrong_question_mastery CHECK (mastery_status IN ('UNREVIEWED','REVIEWING','MASTERED')),
+  CONSTRAINT ck_wrong_question_difficulty CHECK (difficulty IN ('EASY','MEDIUM','HARD')),
+  KEY idx_wrong_question_user_subject (user_id, subject),
+  KEY idx_wrong_question_user_mastery (user_id, mastery_status)
+) ENGINE=InnoDB;
+
+CREATE TABLE resource (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(120) NOT NULL,
+  category VARCHAR(50) NOT NULL,
+  description VARCHAR(500) NULL,
+  original_name VARCHAR(255) NOT NULL,
+  storage_path VARCHAR(255) NOT NULL,
+  file_size BIGINT NOT NULL,
+  file_type VARCHAR(30) NOT NULL,
+  uploader_id BIGINT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+  reject_reason VARCHAR(300) NULL,
+  reviewer_id BIGINT NULL,
+  reviewed_at DATETIME NULL,
+  download_count INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_resource_uploader FOREIGN KEY (uploader_id) REFERENCES sys_user(id),
+  CONSTRAINT fk_resource_reviewer FOREIGN KEY (reviewer_id) REFERENCES sys_user(id),
+  CONSTRAINT ck_resource_status CHECK (status IN ('PENDING','APPROVED','REJECTED','OFFLINE')),
+  KEY idx_resource_status_time (status, created_at),
+  KEY idx_resource_uploader_time (uploader_id, created_at)
+) ENGINE=InnoDB;
