@@ -1,0 +1,75 @@
+<template>
+  <el-popover v-if="isActive" trigger="click" placement="bottom" :width="240">
+    <template #reference>
+      <span class="pill">
+        <el-icon class="pill__icon"><Timer /></el-icon>
+        <span class="pill__time">{{ display }}</span>
+        <span class="pill__subject">{{ running?.subject }}</span>
+      </span>
+    </template>
+    <div class="pom-pop">
+      <div class="pom-pop__time">{{ display }}</div>
+      <div class="pom-pop__meta">科目：{{ running?.subject }} · 计划 {{ running?.plannedMinutes }} 分钟</div>
+      <div class="pom-pop__actions">
+        <el-button type="success" size="small" :loading="completing" @click="complete">完成</el-button>
+        <el-button size="small" :loading="cancelling" @click="cancel">取消</el-button>
+      </div>
+    </div>
+  </el-popover>
+</template>
+
+<script setup lang="ts">
+import { Timer } from '@element-plus/icons-vue'
+import { usePomodoro } from '../composables/usePomodoro'
+
+const {
+  running, display, isActive, completing, cancelling,
+  complete, cancel,
+} = usePomodoro()
+</script>
+
+<style scoped>
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--cinnabar);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.pill:hover {
+  border-color: var(--cinnabar);
+  background: var(--surface-2);
+}
+.pill__icon { font-size: 15px; }
+.pill__time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.pill__subject {
+  color: var(--ink-faint);
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pom-pop { text-align: center; padding: 4px 0; }
+.pom-pop__time {
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--cinnabar);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.pom-pop__meta { color: var(--ink-faint); margin: 10px 0 18px; font-size: var(--fs-sm); }
+.pom-pop__actions { display: flex; gap: 10px; justify-content: center; }
+</style>

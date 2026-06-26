@@ -40,6 +40,7 @@
           </el-icon>
         </div>
         <div class="header__right">
+          <PomodoroPill />
           <el-tooltip content="主题与外观" placement="bottom">
             <el-button class="icon-btn" circle @click="themeDrawer = true">
               <el-icon><Brush /></el-icon>
@@ -71,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Odometer, Document, Calendar, Timer, EditPen, FolderOpened, Folder,
@@ -80,6 +81,8 @@ import {
 import { useAuthStore } from '../stores/auth'
 import SealMark from '../components/SealMark.vue'
 import ThemeDrawer from '../components/ThemeDrawer.vue'
+import PomodoroPill from '../components/PomodoroPill.vue'
+import { usePomodoro } from '../composables/usePomodoro'
 
 const route = useRoute()
 const router = useRouter()
@@ -87,6 +90,10 @@ const auth = useAuthStore()
 
 const collapsed = ref(false)
 const themeDrawer = ref(false)
+
+const { loadRunning, stopTick } = usePomodoro()
+onMounted(loadRunning)
+onUnmounted(stopTick)
 
 const sidebarWidth = computed(() => (collapsed.value ? '64px' : '220px'))
 const activeMenu = computed(() => route.path)

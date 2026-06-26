@@ -22,7 +22,7 @@
           <span class="unit">分钟</span>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="starting" @click="start">开始番茄钟</el-button>
+          <el-button type="primary" :loading="starting" @click="onStart">开始番茄钟</el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -31,111 +31,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { reactive } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getRunning, startTimer, completeTimer, cancelTimer, type StudyRecord } from '../../api/study'
+import { usePomodoro } from '../../composables/usePomodoro'
 import PageHeader from '../../components/PageHeader.vue'
 
-const running = ref<StudyRecord | null>(null)
-const starting = ref(false)
-const completing = ref(false)
-const cancelling = ref(false)
-const remaining = ref(0)
-let tickHandle: ReturnType<typeof setInterval> | null = null
+const {
+  running, display, starting, completing, cancelling,
+  start, complete, cancel,
+} = usePomodoro()
 
+// 表单状态仅本页需要，保留在本地。
 const startForm = reactive({ subject: '', plannedMinutes: 25 })
 
-const display = computed(() => {
-  const m = Math.floor(remaining.value / 60)
-  const s = remaining.value % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-})
-
-function recompute() {
-  if (!running.value) return
-  // Compute remaining seconds from the server start time so the timer stays
-  // correct across reloads, per the migration plan.
-  const elapsed = Math.floor((Date.now() - Date.parse(running.value.startTime)) / 1000)
-  const total = (running.value.plannedMinutes ?? 0) * 60
-  remaining.value = Math.max(0, total - elapsed)
-}
-
-function startTick() {
-  stopTick()
-  tickHandle = setInterval(recompute, 1000)
-}
-
-function stopTick() {
-  if (tickHandle) {
-    clearInterval(tickHandle)
-    tickHandle = null
-  }
-}
-
-async function loadRunning() {
-  try {
-    running.value = await getRunning()
-    if (running.value) {
-      recompute()
-      startTick()
-    }
-  } catch (err: unknown) {
-    ElMessage.error('加载运行中的番茄钟失败')
-  }
-}
-
-async function start() {
+function onStart() {
   if (!startForm.subject) {
     ElMessage.warning('请输入科目')
     return
   }
-  starting.value = true
-  try {
-    running.value = await startTimer({ subject: startForm.subject, plannedMinutes: startForm.plannedMinutes })
-    recompute()
-    startTick()
-    ElMessage.success('番茄钟已开始')
-  } catch (err: unknown) {
-    const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || '启动失败'
-    ElMessage.error(message)
-  } finally {
-    starting.value = false
-  }
+  start({ subject: startForm.subject, plannedMinutes: startForm.plannedMinutes })
 }
-
-async function complete() {
-  if (!running.value) return
-  completing.value = true
-  try {
-    await completeTimer(running.value.id)
-    ElMessage.success('已完成本次番茄钟')
-    running.value = null
-    stopTick()
-  } catch (err: unknown) {
-    const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || '完成失败'
-    ElMessage.error(message)
-  } finally {
-    completing.value = false
-  }
-}
-
-async function cancel() {
-  if (!running.value) return
-  cancelling.value = true
-  try {
-    await cancelTimer(running.value.id)
-    ElMessage.info('已取消番茄钟')
-    running.value = null
-    stopTick()
-  } catch (err: unknown) {
-    ElMessage.error('取消失败')
-  } finally {
-    cancelling.value = false
-  }
-}
-
-onMounted(loadRunning)
-onUnmounted(stopTick)
 </script>
 
 <style scoped>
