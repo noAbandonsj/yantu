@@ -113,12 +113,6 @@ public class StudyService {
     @Transactional
     public void checkin(Long userId, CheckinRequest request) {
         LocalDate today = LocalDate.now();
-        boolean exists = checkinMapper.exists(new LambdaQueryWrapper<Checkin>()
-                .eq(Checkin::getUserId, userId)
-                .eq(Checkin::getCheckinDate, today));
-        if (exists) {
-            throw new BusinessException(HttpStatus.CONFLICT, "今天已经打卡");
-        }
         Checkin checkin = new Checkin();
         checkin.setUserId(userId);
         checkin.setCheckinDate(today);

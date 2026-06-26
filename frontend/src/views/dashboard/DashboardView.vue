@@ -1,6 +1,6 @@
 <template>
   <div class="dashboard">
-    <PageHeader title="仪表盘" :subtitle="greeting">
+    <PageHeader title="首页" :subtitle="greeting">
       <template #actions>
         <el-button @click="$router.push('/checkin')">每日打卡</el-button>
         <el-button type="primary" @click="$router.push('/pomodoro')">开始番茄钟</el-button>

@@ -50,7 +50,7 @@
         <el-form-item label="分类" prop="category"><el-input v-model="form.category" /></el-form-item>
         <el-form-item label="描述"><el-input v-model="form.description" type="textarea" :rows="2" /></el-form-item>
         <el-form-item label="文件" prop="file">
-          <el-upload :auto-upload="false" :on-change="onFile" :on-remove="onRemove" :limit="1" :file-list="fileList">
+          <el-upload :auto-upload="false" :on-change="onFile" :on-remove="onRemove" :limit="1" :file-list="fileList" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.md,.txt">
             <el-button>选择文件</el-button>
           </el-upload>
         </el-form-item>

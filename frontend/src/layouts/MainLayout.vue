@@ -14,7 +14,7 @@
         :collapse="collapsed"
         class="side-menu"
       >
-        <el-menu-item index="/dashboard"><el-icon><Odometer /></el-icon><template #title>仪表盘</template></el-menu-item>
+        <el-menu-item index="/dashboard"><el-icon><Odometer /></el-icon><template #title>首页</template></el-menu-item>
         <el-menu-item index="/plans"><el-icon><Document /></el-icon><template #title>学习计划</template></el-menu-item>
         <el-menu-item index="/checkin"><el-icon><Calendar /></el-icon><template #title>每日打卡</template></el-menu-item>
         <el-menu-item index="/pomodoro"><el-icon><Timer /></el-icon><template #title>番茄钟</template></el-menu-item>

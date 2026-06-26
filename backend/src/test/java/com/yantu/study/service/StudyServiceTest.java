@@ -21,6 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,12 +52,14 @@ class StudyServiceTest {
     }
 
     @Test
-    void duplicateCheckinReturnsConflict() {
-        when(checkinMapper.exists(any(Wrapper.class))).thenReturn(true);
+    void multipleCheckinsOnSameDaySucceed() {
+        // Daily check-in allows multiple entries per day; neither call should throw.
+        when(checkinMapper.insert(any(Checkin.class))).thenReturn(1);
 
-        assertThatThrownBy(() -> studyService.checkin(1L, new CheckinRequest("今天完成复习")))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("今天已经打卡");
+        studyService.checkin(1L, new CheckinRequest("今天完成复习"));
+        studyService.checkin(1L, new CheckinRequest("再学一会儿"));
+
+        verify(checkinMapper, times(2)).insert(any(Checkin.class));
     }
 
     @Test

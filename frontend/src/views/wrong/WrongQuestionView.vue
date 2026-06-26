@@ -2,6 +2,7 @@
   <div class="page">
     <PageHeader title="错题本" subtitle="记录与回顾，把错过的题变成拿分的题">
       <template #actions>
+        <el-button @click="exportWrong">导出错题本</el-button>
         <el-button type="primary" @click="openCreate">添加错题</el-button>
       </template>
     </PageHeader>
@@ -36,13 +37,14 @@
         </template>
       </el-table-column>
       <el-table-column prop="createdAt" label="创建时间" width="170" />
-      <el-table-column label="操作" width="280" fixed="right">
+      <el-table-column label="操作" width="340" fixed="right">
         <template #default="{ row }">
           <el-select :model-value="row.masteryStatus" size="small" style="width: 110px" @change="(v: string) => changeMastery(row, v)">
             <el-option label="未复习" value="UNREVIEWED" />
             <el-option label="复习中" value="REVIEWING" />
             <el-option label="已掌握" value="MASTERED" />
           </el-select>
+          <el-button v-if="row.imageUrl" size="small" @click="viewImage(row)">查看图片</el-button>
           <el-button size="small" @click="openEdit(row)">编辑</el-button>
           <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
         </template>
@@ -60,7 +62,7 @@
       @size-change="load"
     />
 
-    <el-dialog v-model="dialogVisible" :title="editing ? '编辑错题' : '添加错题'" width="600px">
+    <el-dialog v-model="dialogVisible" :title="editing ? '编辑错题' : '添加错题'" width="600px" @close="onEditClose">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
         <el-form-item label="科目" prop="subject"><el-input v-model="form.subject" /></el-form-item>
@@ -78,12 +80,22 @@
           <el-upload :auto-upload="false" :on-change="onFile" :on-remove="onRemove" accept=".jpg,.jpeg,.png,.webp" :file-list="fileList">
             <el-button>选择图片</el-button>
           </el-upload>
+          <div v-if="editImageUrl" class="current-image">
+            <span class="current-image__label">当前图片（选择新图片将替换）：</span>
+            <el-image :src="editImageUrl" :preview-src-list="[editImageUrl]" preview-teleported fit="contain" class="current-image__img" />
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">确定</el-button>
       </template>
+    </el-dialog>
+
+    <el-dialog v-model="previewVisible" title="错题图片" width="640px" @close="onPreviewClose">
+      <div class="preview-wrap">
+        <el-image :src="previewUrl" :preview-src-list="[previewUrl]" preview-teleported fit="contain" hide-on-click-modal />
+      </div>
     </el-dialog>
   </el-card>
   </div>
@@ -94,6 +106,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
 import {
   listWrongQuestions, createWrongQuestion, updateWrongQuestion, deleteWrongQuestion, updateMastery,
+  loadWrongQuestionImage, exportWrongQuestions,
   type WrongQuestion, type WrongQuestionRequest, type WrongQuestionQuery
 } from '../../api/wrongQuestions'
 import PageHeader from '../../components/PageHeader.vue'
@@ -110,6 +123,11 @@ const saving = ref(false)
 const formRef = ref<FormInstance>()
 const imageFile = ref<File | null>(null)
 const fileList = ref<UploadFile[]>([])
+// Blob URL of the existing image shown inside the edit dialog (revoked on close/reset).
+const editImageUrl = ref('')
+// Blob URL + visibility for the standalone image preview dialog.
+const previewVisible = ref(false)
+const previewUrl = ref('')
 const form = reactive<WrongQuestionRequest>({
   subject: '', title: '', content: '', answer: '', analysis: '', difficulty: 'MEDIUM'
 })
@@ -146,6 +164,10 @@ function resetForm() {
   Object.assign(form, { subject: '', title: '', content: '', answer: '', analysis: '', difficulty: 'MEDIUM' })
   imageFile.value = null
   fileList.value = []
+  if (editImageUrl.value) {
+    URL.revokeObjectURL(editImageUrl.value)
+    editImageUrl.value = ''
+  }
 }
 
 function openCreate() {
@@ -155,7 +177,7 @@ function openCreate() {
   dialogVisible.value = true
 }
 
-function openEdit(row: WrongQuestion) {
+async function openEdit(row: WrongQuestion) {
   editing.value = true
   editingId.value = row.id
   Object.assign(form, {
@@ -164,6 +186,17 @@ function openEdit(row: WrongQuestion) {
   })
   imageFile.value = null
   fileList.value = []
+  if (editImageUrl.value) {
+    URL.revokeObjectURL(editImageUrl.value)
+  }
+  editImageUrl.value = ''
+  if (row.imageUrl) {
+    try {
+      editImageUrl.value = await loadWrongQuestionImage(row.id)
+    } catch {
+      // Existing image failed to load; the user can still upload a new one.
+    }
+  }
   dialogVisible.value = true
 }
 
@@ -201,6 +234,39 @@ async function save() {
   }
 }
 
+async function viewImage(row: WrongQuestion) {
+  try {
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = await loadWrongQuestionImage(row.id)
+    previewVisible.value = true
+  } catch {
+    ElMessage.error('图片加载失败')
+  }
+}
+
+function onPreviewClose() {
+  if (previewUrl.value) {
+    URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+  }
+}
+
+function onEditClose() {
+  if (editImageUrl.value) {
+    URL.revokeObjectURL(editImageUrl.value)
+    editImageUrl.value = ''
+  }
+}
+
+async function exportWrong() {
+  try {
+    await exportWrongQuestions(query.subject, query.masteryStatus)
+    ElMessage.success('导出成功')
+  } catch {
+    ElMessage.error('导出失败')
+  }
+}
+
 async function changeMastery(row: WrongQuestion, masteryStatus: string) {
   try {
     await updateMastery(row.id, masteryStatus)
@@ -228,4 +294,9 @@ onMounted(load)
 <style scoped>
 .page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
+.current-image { margin-top: 10px; }
+.current-image__label { display: block; font-size: 12px; color: var(--ink-faint); margin-bottom: 6px; }
+.current-image__img { width: 160px; height: 120px; border: 1px solid var(--line); border-radius: 6px; }
+.preview-wrap { display: flex; justify-content: center; }
+.preview-wrap :deep(.el-image) { max-height: 60vh; }
 </style>

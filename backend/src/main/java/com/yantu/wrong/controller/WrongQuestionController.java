@@ -6,8 +6,14 @@ import com.yantu.security.LoginUser;
 import com.yantu.wrong.dto.MasteryRequest;
 import com.yantu.wrong.dto.WrongQuestionRequest;
 import com.yantu.wrong.service.WrongQuestionService;
+import com.yantu.wrong.vo.WrongQuestionImage;
 import com.yantu.wrong.vo.WrongQuestionResponse;
 import jakarta.validation.Valid;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.ContentDisposition;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/wrong-questions")
@@ -39,6 +47,19 @@ public class WrongQuestionController {
                                                                  @RequestParam(required = false) String masteryStatus,
                                                                  @RequestParam(required = false) String keyword) {
         return ApiResponse.success(wrongQuestionService.list(user.id(), page, size, subject, masteryStatus, keyword));
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(@AuthenticationPrincipal LoginUser user,
+                                         @RequestParam(required = false) String subject,
+                                         @RequestParam(required = false) String masteryStatus) {
+        byte[] html = wrongQuestionService.exportHtml(user.id(), subject, masteryStatus);
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename("错题本.html", StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .contentType(MediaType.TEXT_HTML)
+                .body(html);
     }
 
     @PostMapping
@@ -67,5 +88,13 @@ public class WrongQuestionController {
                                                       @PathVariable Long id,
                                                       @Valid @org.springframework.web.bind.annotation.RequestBody MasteryRequest request) {
         return ApiResponse.success(wrongQuestionService.updateMastery(user.id(), id, request));
+    }
+
+    @GetMapping("/{id}/image")
+    public ResponseEntity<FileSystemResource> image(@AuthenticationPrincipal LoginUser user, @PathVariable Long id) {
+        WrongQuestionImage result = wrongQuestionService.resolveImage(user.id(), id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(result.contentType()))
+                .body(new FileSystemResource(result.path()));
     }
 }
