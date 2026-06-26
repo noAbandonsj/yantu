@@ -1,6 +1,8 @@
 package com.yantu.listener;
 
 import com.yantu.config.AppConfig;
+import com.yantu.config.InitialAdminBootstrap;
+import com.yantu.dao.impl.UserDaoImpl;
 import com.yantu.util.DbUtil;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -30,6 +32,9 @@ public class ApplicationContextListener implements ServletContextListener {
         DbUtil.initialize(dataSource);
         ServletContext servletContext = event.getServletContext();
         servletContext.setAttribute(APP_CONFIG_ATTRIBUTE, appConfig);
+        InitialAdminBootstrap.bootstrap(new UserDaoImpl(),
+                System.getenv(InitialAdminBootstrap.ENV_USERNAME),
+                System.getenv(InitialAdminBootstrap.ENV_PASSWORD));
         log.info("Yantu application initialized");
     }
 

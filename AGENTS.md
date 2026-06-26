@@ -28,7 +28,7 @@
 
 - 开始执行任务前，先明确自己要做什么，明确后再动手。
 - 优先按 `docs/superpowers/plans/2026-06-25-yantu-assistant-development.md` 的任务顺序开发。
-- 当前第一批底座、Task 5 用户中心、Task 6 学习计划模块、Task 7 学习记录 / 打卡 / 番茄钟、Task 8 错题本、Task 9 资料中心、Task 10 学习统计、Task 11 管理后台、Task 12 前端收尾已经完成，下一步从 Task 13 README、测试数据和最终部署说明开始。
+- 当前第一批底座、Task 5 用户中心、Task 6 学习计划模块、Task 7 学习记录 / 打卡 / 番茄钟、Task 8 错题本、Task 9 资料中心、Task 10 学习统计、Task 11 管理后台、Task 12 前端收尾、Task 13 README / 测试数据 / 最终部署说明已全部完成，开发计划 13 个任务全部交付。
 - 不要跳过用户中心直接做业务模块，因为后续本人数据隔离依赖 `LOGIN_USER.id`。
 - 每完成一个阶段都要运行 Maven 验证。
 - 当前目录已经是 Git 仓库，提交前必须先运行 Maven 验证。
@@ -57,9 +57,9 @@
 - 静态基础文件：`common.css`、`common.js`、`api.js`
 - 测试：`AppConfigTest`、`PasswordUtilTest`、`ValidationUtilTest`、`CsrfFilterTest`
 
-当前已经实现用户注册、登录、退出、个人资料、修改密码、Dashboard 真实统计、学习计划管理、每日打卡、手工学习记录、番茄钟、错题本、资料中心、学习统计详情、管理后台用户与资料审核，以及前端组件样式收尾。
+当前已经实现用户注册、登录、退出、个人资料、修改密码、Dashboard 真实统计、学习计划管理、每日打卡、手工学习记录、番茄钟、错题本、资料中心、学习统计详情、管理后台用户与资料审核，以及前端组件样式收尾、初始管理员环境变量引导、开发种子数据和完整 README。
 
-当前还没有实现 README 完善、测试数据和最终部署说明等后续收尾任务。
+开发计划 Task 1 到 Task 13 已全部完成。
 
 ## 当前已完成 Task 5
 
@@ -373,7 +373,7 @@ mvn clean package
 
 结果：
 
-- 61 个测试通过
+- 65 个测试通过
 - 0 failures
 - 0 errors
 - 已生成 `target/yantu.war`
@@ -439,13 +439,16 @@ JSON：
 
 ## 下一个人要做
 
-从 Task 13 开始，实现：
+开发计划 Task 1 到 Task 13 已全部完成，可进入交付验收阶段：
 
-- `src/main/resources/db/seed-dev.sql` 开发测试数据
-- 完善 `README.md`：JDK 17、Maven、Tomcat 10.1、MySQL 初始化、上传目录、外部配置、初始管理员环境变量、构建命令、默认 URL
-- 执行 Task 13 手工验收清单（注册登录、权限隔离、计划 CRUD、番茄钟恢复/409、打卡不重复、上传限制、下载权限、统计一致、CSRF 403）
+- 按 `README.md` 的"验收清单"做手工验收（建议部署到 Tomcat 后逐项验证）。
+- 若需扩展功能，遵循 `AGENTS.md` 的"后续开发风险"约束。
 
-Task 11、Task 12 已完成，关键规则见上方"当前已完成 Task 11"和"当前已完成 Task 12"。
+Task 13 新增内容：
+
+- `src/main/resources/db/seed-dev.sql`：开发种子数据，含一个管理员、两个学生、最近 7 天 COMPLETED 学习记录、打卡、错题、四种状态的资料；密码为 BCrypt cost=12 哈希。
+- `InitialAdminBootstrap`：应用启动时按 `YANTU_ADMIN_USERNAME` / `YANTU_ADMIN_PASSWORD` 环境变量自动创建初始管理员，已写入 `ApplicationContextListener`，回归测试 `InitialAdminBootstrapTest`。
+- `README.md` 已完善：环境准备、MySQL 初始化、上传目录、外部配置 `-Dyantu.config`、初始管理员环境变量、构建命令、默认 URL、验收清单。
 
 ## 后续开发风险
 
@@ -463,6 +466,4 @@ Task 11、Task 12 已完成，关键规则见上方"当前已完成 Task 11"和"
 
 ## 推荐后续顺序
 
-1. README、测试数据、最终部署说明（Task 13）
-
-管理后台（Task 11）和前端收尾（Task 12）已完成。
+开发计划 Task 1 到 Task 13 已全部完成，无剩余计划任务。后续按需扩展时遵守"后续开发风险"中的安全约束。

@@ -2,21 +2,106 @@
 
 大学生考研学习管理平台，采用 JSP + Servlet + JDBC 的单体 Java Web 架构。
 
+功能包括：用户注册登录、学习计划、番茄钟、每日打卡、手工学习记录、错题本、资料中心、学习统计，以及管理后台（用户管理、资料审核）。
+
 ## 开发基线
 
 - JDK 17
 - Maven WAR
 - Tomcat 10.1
 - Jakarta Servlet 6.0
-- MySQL 8.x
-- HikariCP
-- Gson
-- BCrypt
-- Bootstrap 5
+- JSP + JSTL
+- JDBC + HikariCP 5.1.0
+- MySQL 8.x（MySQL Connector/J 8.4.0）
+- Gson 2.11.0
+- BCrypt（jBCrypt 0.4，cost=12）
+- SLF4J 2.0.13 / Logback 1.5.6
+- Bootstrap 风格的自定义 CSS、原生 JavaScript + Fetch API、ECharts（本地）
 
-## 当前进度
+不使用 Spring Boot，不做前后端分离，不引入 Vue / React。
 
-当前批次先完成项目底座：Maven 结构、配置、数据库脚本、公共工具、过滤器、错误页和基础 JSP 壳。
+## 环境准备
+
+### 1. 安装 JDK 17 与 Maven
+
+项目需要 JDK 17 编译。本机若默认是 JDK 8，可临时切换：
+
+```powershell
+$env:JAVA_HOME='E:\jsp\.tools\jdk17'
+$env:PATH="$env:JAVA_HOME\bin;$env:PATH"
+```
+
+### 2. 准备 MySQL 8.x
+
+创建数据库与最小权限账号：
+
+```sql
+CREATE DATABASE yantu_assistant
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_0900_ai_ci;
+
+CREATE USER 'yantu'@'%' IDENTIFIED BY 'your-password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON yantu_assistant.* TO 'yantu'@'%';
+FLUSH PRIVILEGES;
+```
+
+执行建表脚本：
+
+```bash
+mysql -u root -p < src/main/resources/db/schema.sql
+```
+
+可选：加载开发测试数据（含一个管理员、两个学生、最近 7 天学习记录与各状态资料）：
+
+```bash
+mysql -u root -p < src/main/resources/db/seed-dev.sql
+```
+
+种子账号（仅开发用，密码已用 BCrypt 哈希）：
+
+| 用户名 | 密码 | 角色 |
+|---|---|---|
+| admin | Admin12345 | ADMIN |
+| student1 | Student12345 | STUDENT |
+| student2 | Student12345 | STUDENT（禁用） |
+
+### 3. 创建上传目录
+
+上传目录需位于 Tomcat 外部，应用启动时会自动创建并校验可写：
+
+```text
+D:/yantu-uploads/
+├─ resources/yyyy/MM/{uuid}.{ext}
+└─ wrong-images/yyyy/MM/{uuid}.{ext}
+```
+
+### 4. 准备外部配置
+
+将 `src/main/resources/application-example.properties` 复制为外部配置文件，例如 `D:/yantu-config/application.properties`，并修改数据库连接与上传根目录：
+
+```properties
+db.url=jdbc:mysql://localhost:3306/yantu_assistant?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+db.username=yantu
+db.password=your-password
+db.pool.maximumPoolSize=10
+upload.root=D:/yantu-uploads
+upload.resource.maxBytes=20971520
+upload.image.maxBytes=5242880
+app.timezone=Asia/Shanghai
+```
+
+启动时通过 JVM 系统属性 `-Dyantu.config` 指定外部配置文件路径。未指定时回退到 classpath 下的 `application.properties`。
+
+### 5. 初始管理员（可选）
+
+应用启动时，若同时设置了以下环境变量，且数据库中不存在同名用户，会自动创建一个 `ADMIN / ACTIVE` 账号，密码使用 BCrypt cost=12 哈希：
+
+```text
+YANTU_ADMIN_USERNAME
+YANTU_ADMIN_PASSWORD
+```
+
+未设置环境变量则不自动创建；日志只输出用户名，不输出明文密码。开发环境可直接使用 `seed-dev.sql` 提供的 `admin` 账号。
 
 ## 构建
 
@@ -26,3 +111,35 @@ mvn clean package
 ```
 
 构建产物为 `target/yantu.war`。
+
+## 部署
+
+1. 执行 `schema.sql` 建库建表；
+2. 准备最小权限数据库账号；
+3. 准备外部 `application.properties` 与上传目录；
+4. 设置初始管理员环境变量（可选）；
+5. 将 `target/yantu.war` 放入 Tomcat 的 `webapps` 目录；
+6. 在 Tomcat 启动参数中加入 `-Dyantu.config=D:/yantu-config/application.properties`；
+7. 启动 Tomcat，访问默认地址。
+
+## 默认地址
+
+```text
+http://localhost:8080/yantu/auth/login
+```
+
+## 验收清单
+
+交付前应通过以下检查：
+
+- 注册、登录、退出、修改密码可用；
+- 学生不能访问管理后台或他人数据；
+- 学习计划可完整增删改查；
+- 番茄钟刷新后可恢复，重复开始返回 409；
+- 取消的计时不进入统计，完成的计时正确计入；
+- 每日打卡不能重复；
+- 错题图片和资料上传拒绝非法类型与超限文件；
+- 只有审核通过的资料可被普通学生下载；
+- 统计结果与数据库聚合结果一致；
+- 缺少 CSRF 的 POST 请求返回 403；
+- `mvn clean test` 与 `mvn clean package` 均成功。
