@@ -33,6 +33,8 @@ $env:PATH="$env:JAVA_HOME\bin;$env:PATH"
 
 ### 2. 准备 MySQL 8.x
 
+> **注意：必须使用 MySQL 8.0+**，不兼容 MySQL 5.7（`utf8mb4_0900_ai_ci` 排序规则是 8.0 专属特性）。
+
 创建数据库与最小权限账号：
 
 ```sql
@@ -75,7 +77,35 @@ D:/yantu-uploads/
 └─ wrong-images/yyyy/MM/{uuid}.{ext}
 ```
 
-### 4. 准备外部配置
+### 4. 准备 Tomcat 10.1
+
+从 Apache 归档站下载 Tomcat 10.1.x Windows x64 ZIP：
+
+```text
+https://archive.apache.org/dist/tomcat/tomcat-10/
+```
+
+解压后，在 `bin/setenv.bat` 中指定 JDK 17 和外部配置路径：
+
+```bat
+set "JAVA_HOME=E:\jsp\.tools\jdk17"
+set "JAVA_OPTS=%JAVA_OPTS% -Dyantu.config=D:\yantu-config\application.properties"
+```
+
+**解决 JSP 中文乱码（Windows 必做）：** 在 `Tomcat/conf/web.xml` 末尾 `</web-app>` 前添加：
+
+```xml
+<jsp-config>
+    <jsp-property-group>
+        <url-pattern>*.jsp</url-pattern>
+        <page-encoding>UTF-8</page-encoding>
+    </jsp-property-group>
+</jsp-config>
+```
+
+Windows 中文系统默认编码为 GBK，Tomcat 的 JSP 编译器会用 GBK 读取 UTF-8 源文件，导致所有中文乱码。
+
+### 5. 准备外部配置
 
 将 `src/main/resources/application-example.properties` 复制为外部配置文件，例如 `D:/yantu-config/application.properties`，并修改数据库连接与上传根目录：
 
@@ -92,7 +122,7 @@ app.timezone=Asia/Shanghai
 
 启动时通过 JVM 系统属性 `-Dyantu.config` 指定外部配置文件路径。未指定时回退到 classpath 下的 `application.properties`。
 
-### 5. 初始管理员（可选）
+### 6. 初始管理员（可选）
 
 应用启动时，若同时设置了以下环境变量，且数据库中不存在同名用户，会自动创建一个 `ADMIN / ACTIVE` 账号，密码使用 BCrypt cost=12 哈希：
 

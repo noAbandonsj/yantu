@@ -46,6 +46,7 @@ public class ApplicationContextListener implements ServletContextListener {
 
     private HikariDataSource createDataSource(AppConfig appConfig) {
         HikariConfig hikariConfig = new HikariConfig();
+        hikariConfig.setDriverClassName("com.mysql.cj.jdbc.Driver");
         hikariConfig.setJdbcUrl(appConfig.getRequired("db.url"));
         hikariConfig.setUsername(appConfig.getRequired("db.username"));
         hikariConfig.setPassword(appConfig.getRequired("db.password"));
