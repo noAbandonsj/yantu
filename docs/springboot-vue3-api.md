@@ -56,4 +56,5 @@ Authorization: Bearer <accessToken>
 - `PATCH /api/admin/users/{id}/status`
 - `PATCH /api/admin/resources/{id}/status`
 
-前端 Vue 3 工程本轮尚未实现。
+> 上述清单反映后端已落地接口。前端 Vue 3 工程（`frontend/`）按此契约对接，未实现的
+> 后端接口前端会以约定的请求/响应结构先行编码，待后端补齐后自动连通。

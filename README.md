@@ -6,8 +6,9 @@
 
 - 旧版：JSP + Servlet + JDBC 单体 Java Web 架构，代码位于根目录 `src/`。
 - 新版后端：Spring Boot 3 + JWT + MyBatis-Plus 前后端分离后端，代码位于 `backend/`。
+- 新版前端：Vue 3 + Vite + TypeScript + Pinia + Element Plus + ECharts，代码位于 `frontend/`。
 
-本轮仅完成新版后端迁移；Vue 3 前端尚未实现。
+旧版 `src/` 在新版本验收通过前保持不动；新版不迁移旧数据。
 
 功能包括：用户注册登录、学习计划、番茄钟、每日打卡、手工学习记录、错题本、资料中心、学习统计，以及管理后台（用户管理、资料审核）。
 
@@ -46,6 +47,28 @@ $env:JAVA_HOME='E:\jsp\.tools\jdk17'
 $env:PATH="$env:JAVA_HOME\bin;$env:PATH"
 mvn clean test
 mvn clean package
+```
+
+## 新版前端基线
+
+- Vue 3.4 + Vite 5 + TypeScript 5
+- Pinia（状态管理）+ Vue Router 4
+- Element Plus 2.7 + @element-plus/icons-vue
+- ECharts 5.5
+- Axios（HTTP 客户端，统一 `/api` 前缀与 JWT 拦截器）
+
+前端通过相对路径 `/api/...` 调用后端：开发时由 `vite.config.ts` 代理到
+`http://localhost:8081`；生产时由 Nginx 等反向代理转发。认证 token 存于
+`localStorage`，请求拦截器自动附带 `Authorization: Bearer <token>`，响应
+拦截器在 401 时清除会话并跳转登录。
+
+前端构建：
+
+```powershell
+cd frontend
+npm install
+npm run build      # vue-tsc 类型检查 + vite 打包，产物在 dist/
+npm run dev        # 本地开发服务器（默认 5173，代理 /api 到 8081）
 ```
 
 ## 环境准备
