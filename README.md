@@ -5,7 +5,7 @@
 - 后端：Spring Boot 3 + JWT + MyBatis-Plus，代码位于 `backend/`。
 - 前端：Vue 3 + Vite + TypeScript + Pinia + Element Plus + ECharts，代码位于 `frontend/`。
 
-功能包括：用户注册登录、学习计划、番茄钟、每日打卡、手工学习记录、错题本、资料中心、学习统计，以及管理后台（用户管理、资料审核）。
+功能包括：用户注册登录、学习计划、番茄钟、每日打卡、手工学习记录、错题本（含 HTML 导出）、资料中心、学习统计，以及管理后台（用户管理、资料审核）。
 
 ## 后端基线
 
@@ -120,24 +120,94 @@ mysql -u root -p < backend/src/main/resources/db/seed-dev.sql
 
 后端配置文件为 `backend/src/main/resources/application.yml`，按需修改数据库连接等参数。
 
-## 构建与运行
+## 源码启动（快速开始）
+
+> ✅ 已验证：2026-06-27，Windows 11，默认 JDK 17.0.9 + Node 24 + MySQL 8.0。
+
+### 0. 环境验证
+
+启动前先确认三大件就绪：
+
+```powershell
+java -version               # 需要 JDK 17+
+node -v && npm -v           # 需要 Node 18+
+mysqladmin ping -u root -p  # 需要 MySQL 8.0+ 运行中
+```
+
+检查数据库和表是否已建好：
+
+```bash
+mysql -u root -p -e "USE yantu_assistant_v2; SHOW TABLES;"
+```
+
+预期输出 6 张表：`checkin`、`resource`、`study_plan`、`study_record`、`sys_user`、`wrong_question`。
+
+确保端口 8081 和 5173 未被占用：
+
+```powershell
+netstat -ano | findstr ":8081 :5173"
+# 无输出即端口空闲
+```
+
+### 1. 启动后端（Spring Boot，端口 8081）
+
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+看到 `Started YantuApplication in X seconds` 即启动成功。
+
+验证：
+
+```powershell
+curl -s http://localhost:8081/api/auth/login `
+  -X POST -H "Content-Type: application/json" `
+  -d '{"username":"admin","password":"Admin12345"}'
+```
+
+返回 `"code":200` + JWT token 即后端正常。
+
+### 2. 启动前端（Vite，端口 5173）
+
+```powershell
+cd frontend
+npm install                 # 首次或依赖变更时执行
+npm run dev
+```
+
+看到 `VITE ready → Local: http://localhost:5173/` 即启动成功。
+
+### 3. 打开浏览器
+
+访问 **http://localhost:5173**，使用种子账号登录：
+
+| 用户名 | 密码 | 角色 |
+|--------|------|------|
+| `admin` | `Admin12345` | 管理员 |
+| `student1` | `Student12345` | 学生 |
+
+---
+
+## 构建与运行（详细参考）
 
 后端：
 
 ```powershell
 cd backend
-mvn clean test
-mvn clean package          # 产物 target/yantu-backend-2.0.0.jar
-mvn spring-boot:run        # 直接运行（默认端口 8081）
+mvn clean test              # 运行测试
+mvn clean package           # 打 JAR 包，产物 target/yantu-backend-2.0.0.jar
+mvn spring-boot:run         # 源码直接运行（默认端口 8081）
+java -jar target/yantu-backend-2.0.0.jar  # 或运行打包好的 JAR
 ```
 
 前端：
 
 ```powershell
 cd frontend
-npm install
+npm install                 # 安装依赖
 npm run dev                 # 本地开发服务器（默认 5173，代理 /api 到 8081）
-npm run build               # 生产构建，产物在 dist/
+npm run build               # 生产构建（vue-tsc 类型检查 + vite 打包），产物在 dist/
 ```
 
 ## 默认地址
@@ -157,6 +227,7 @@ http://localhost:5173
 - 取消的计时不进入统计，完成的计时正确计入；
 - 每日打卡不能重复；
 - 错题图片和资料上传拒绝非法类型与超限文件；
+- 错题本导出 HTML 文件名是「错题本.html」（非 MIME 乱码），文件可离线打开且图片内联；
 - 只有审核通过的资料可被普通学生下载；
 - 统计结果与数据库聚合结果一致；
 - `mvn clean test`（backend）与 `npm run build`（frontend）均成功。

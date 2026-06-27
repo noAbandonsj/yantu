@@ -16,6 +16,8 @@ application.properties
 
 logs/
 *.log
+*.log.out
+*.log.err
 
 uploads/
 yantu-uploads/
