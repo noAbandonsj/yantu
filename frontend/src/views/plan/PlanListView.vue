@@ -98,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import {
   listPlans, createPlan, updatePlan, deletePlan, updatePlanStatus,
@@ -106,18 +106,21 @@ import {
 } from '../../api/plans'
 import PageHeader from '../../components/PageHeader.vue'
 import { useSettingsStore } from '../../stores/settings'
+import { formatAppDate } from '../../utils/date'
 
 const settings = useSettingsStore()
 const plans = ref<Plan[]>([])
 const loading = ref(false)
 const total = ref(0)
 const query = reactive<PlanQuery>({ page: 1, size: 10, status: undefined, subject: undefined })
+const currentAppDate = ref(formatAppDate())
 
 const dialogVisible = ref(false)
 const editing = ref(false)
 const saving = ref(false)
 const formRef = ref<FormInstance>()
 const editingId = ref<number | null>(null)
+let dateRefreshTimer: ReturnType<typeof window.setInterval> | undefined
 const form = reactive<PlanRequest>({
   title: '', subject: '', dailyTargetMinutes: 60, remark: ''
 })
@@ -145,6 +148,17 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function refreshIfDateChanged() {
+  const nextDate = formatAppDate()
+  if (nextDate === currentAppDate.value) return
+  currentAppDate.value = nextDate
+  void load()
+}
+
+function refreshWhenVisible() {
+  if (!document.hidden) refreshIfDateChanged()
 }
 
 function openCreate() {
@@ -215,7 +229,18 @@ async function remove(row: Plan) {
 
 onMounted(async () => {
   if (!settings.loaded) await settings.load()
-  load()
+  void load()
+  dateRefreshTimer = window.setInterval(refreshIfDateChanged, 60_000)
+  window.addEventListener('focus', refreshIfDateChanged)
+  document.addEventListener('visibilitychange', refreshWhenVisible)
+})
+
+onUnmounted(() => {
+  if (dateRefreshTimer) {
+    window.clearInterval(dateRefreshTimer)
+  }
+  window.removeEventListener('focus', refreshIfDateChanged)
+  document.removeEventListener('visibilitychange', refreshWhenVisible)
 })
 </script>
 
