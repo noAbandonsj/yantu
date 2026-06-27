@@ -21,7 +21,9 @@ export const useAuthStore = defineStore('auth', {
       this.token = ''
       this.role = ''
       this.nickname = ''
-      localStorage.clear()
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('role')
+      localStorage.removeItem('nickname')
     }
   }
 })
