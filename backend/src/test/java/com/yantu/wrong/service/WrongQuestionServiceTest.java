@@ -3,13 +3,16 @@ package com.yantu.wrong.service;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.yantu.common.exception.BusinessException;
 import com.yantu.wrong.dto.WrongQuestionRequest;
+import com.yantu.wrong.entity.WrongQuestion;
 import com.yantu.wrong.mapper.WrongQuestionMapper;
+import com.yantu.wrong.vo.WrongQuestionResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -43,6 +46,19 @@ class WrongQuestionServiceTest {
         assertThatThrownBy(() -> wrongQuestionService.update(2L, 1L, validRequest(), null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("错题不存在");
+    }
+
+    @Test
+    void createReturnsCreatedAt() {
+        when(wrongQuestionMapper.insert(any(WrongQuestion.class))).thenAnswer(invocation -> {
+            WrongQuestion question = invocation.getArgument(0);
+            question.setId(10L);
+            return 1;
+        });
+
+        WrongQuestionResponse response = wrongQuestionService.create(1L, validRequest(), null);
+
+        assertThat(response.createdAt()).isNotNull();
     }
 
     private WrongQuestionRequest validRequest() {

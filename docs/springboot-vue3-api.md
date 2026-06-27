@@ -156,6 +156,51 @@ Authorization: Bearer <accessToken>
 
 `remark` 可为空，最长 200 字；记录不存在或不属于当前用户返回 404。
 
+## 错题本
+
+### GET /api/wrong-questions
+
+读取当前登录用户的错题分页列表。支持按科目、掌握度和关键词筛选，默认按创建时间倒序。
+
+响应 `records[]`：
+
+```json
+{
+  "id": 1,
+  "subject": "数学",
+  "title": "极限题",
+  "content": "题目内容",
+  "answer": "参考答案",
+  "analysis": "解析",
+  "imageUrl": "wrong-images/2026/06/example.png",
+  "masteryStatus": "UNREVIEWED",
+  "difficulty": "MEDIUM",
+  "createdAt": "2026-06-28T09:00:00"
+}
+```
+
+### POST /api/wrong-questions
+
+创建错题。请求类型为 `multipart/form-data`，表单字段包含 `subject`、`title`、`content`、`answer`、
+`analysis`、`difficulty`，可选文件字段为 `image`。后端从 JWT 获取当前用户；创建成功响应会返回
+非空 `createdAt`。
+
+### PUT /api/wrong-questions/{id}
+
+更新当前登录用户自己的错题。请求字段同创建接口；如果上传新 `image`，会替换原图片。
+
+### PATCH /api/wrong-questions/{id}/mastery
+
+更新掌握度。
+
+请求体：
+
+```json
+{
+  "masteryStatus": "REVIEWING"
+}
+```
+
 ## 系统设置
 
 ### GET /api/settings

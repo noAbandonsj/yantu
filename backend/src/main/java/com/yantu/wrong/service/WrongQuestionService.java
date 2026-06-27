@@ -63,6 +63,9 @@ public class WrongQuestionService {
         fill(question, request);
         question.setMasteryStatus("UNREVIEWED");
         question.setImageUrl(storeImage(image));
+        LocalDateTime now = LocalDateTime.now();
+        question.setCreatedAt(now);
+        question.setUpdatedAt(now);
         wrongQuestionMapper.insert(question);
         return toResponse(question);
     }
@@ -76,6 +79,7 @@ public class WrongQuestionService {
         if (newImage != null) {
             question.setImageUrl(newImage);
         }
+        question.setUpdatedAt(LocalDateTime.now());
         wrongQuestionMapper.updateById(question);
         return toResponse(question);
     }
@@ -90,6 +94,7 @@ public class WrongQuestionService {
     public WrongQuestionResponse updateMastery(Long userId, Long id, MasteryRequest request) {
         WrongQuestion question = requireOwned(userId, id);
         question.setMasteryStatus(request.masteryStatus());
+        question.setUpdatedAt(LocalDateTime.now());
         wrongQuestionMapper.updateById(question);
         return toResponse(question);
     }
@@ -153,7 +158,7 @@ public class WrongQuestionService {
     private WrongQuestionResponse toResponse(WrongQuestion question) {
         return new WrongQuestionResponse(question.getId(), question.getSubject(), question.getTitle(),
                 question.getContent(), question.getAnswer(), question.getAnalysis(), question.getImageUrl(),
-                question.getMasteryStatus(), question.getDifficulty());
+                question.getMasteryStatus(), question.getDifficulty(), question.getCreatedAt());
     }
 
     /**

@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -87,15 +88,16 @@ class ControllerContractTest {
     void wrongQuestionUploadAcceptsMultipartFieldsUsedByFrontend() throws Exception {
         when(wrongQuestionService.create(eq(2L), any(WrongQuestionRequest.class), any()))
                 .thenReturn(new WrongQuestionResponse(11L, "数学", "极限题", "题目", "1",
-                        "解析", null, "UNREVIEWED", "MEDIUM"));
+                        "解析", null, "UNREVIEWED", "MEDIUM", LocalDateTime.of(2026, 6, 28, 9, 0)));
 
         mockMvc.perform(multipart("/api/wrong-questions")
                         .param("subject", "数学")
-                        .param("title", "极限题")
-                        .param("content", "题目")
-                        .param("difficulty", "MEDIUM"))
+                .param("title", "极限题")
+                .param("content", "题目")
+                .param("difficulty", "MEDIUM"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.title").value("极限题"));
+                .andExpect(jsonPath("$.data.title").value("极限题"))
+                .andExpect(jsonPath("$.data.createdAt").value("2026-06-28T09:00:00"));
     }
 
     @Test
