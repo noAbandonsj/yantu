@@ -105,6 +105,15 @@
 | 资料管理 | 审核上传资料，修改分类和状态，删除不合规资料。                   |
 | 基础统计 | 查看用户数量、资料数量、总学习时长和近 7 天活跃用户数。          |
 
+## 3.9 系统设置
+
+| **功能** | **需求说明** | **关键规则** |
+|----------|--------------|--------------|
+| 学习科目 | 用户维护个人科目列表，供计划、番茄钟和错题表单选择。 | 允许临时手输科目；默认科目必须在科目列表中。 |
+| 音乐设置 | 用户选择内置背景音乐，并可开启进入系统自动播放。 | 仅支持内置曲目，不支持上传和外链。 |
+| 学习偏好 | 用户设置默认番茄钟时长。 | 时长范围 1-180 分钟。 |
+| 外观设置 | 用户选择界面主题。 | 主题仍由前端 token 系统驱动。 |
+
 # 4. 页面与路由规划
 
 | **页面**  | **路由示例**      | **主要内容**                           |
@@ -118,6 +127,7 @@
 | 学习统计  | /statistics       | 周/月统计、科目占比和计划进度。        |
 | 资料中心  | /resources        | 资料检索、上传和下载。                 |
 | 个人中心  | /profile          | 个人资料和密码修改。                   |
+| 系统设置  | /settings         | 科目、音乐、默认学习偏好和主题设置。   |
 | 管理后台  | /admin/\*         | 用户管理、资料管理和平台统计。         |
 
 # 5. 技术架构
@@ -163,6 +173,7 @@
 | **表名**       | **用途**             | **主要字段**                                                                                                              |
 |----------------|----------------------|---------------------------------------------------------------------------------------------------------------------------|
 | sys_user       | 用户和管理员账号     | id, username, password_hash, nickname, email, avatar, role, status, created_at, updated_at                                |
+| system_setting | 用户系统设置         | id, user_id, subjects_json, default_subject, music_id, music_enabled, default_pomodoro_minutes, theme, created_at, updated_at |
 | study_plan     | 学习计划             | id, user_id, title, subject, daily_target_minutes, start_date, target_date, status, created_at, updated_at                |
 | checkin        | 每日打卡             | id, user_id, checkin_date, study_minutes, remark, created_at                                                              |
 | study_record   | 番茄钟和手动学习记录 | id, user_id, plan_id, subject, record_type, start_time, end_time, duration_minutes, study_date, remark                    |
@@ -200,6 +211,7 @@
 | **模块**   | **接口前缀示例**      |
 |------------|-----------------------|
 | 认证与用户 | /api/auth、/api/users |
+| 系统设置   | /api/settings         |
 | 学习计划   | /api/plans            |
 | 打卡       | /api/checkins         |
 | 学习记录   | /api/study-records    |
