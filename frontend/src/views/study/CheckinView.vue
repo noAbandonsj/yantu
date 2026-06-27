@@ -101,7 +101,7 @@ async function saveRemark() {
   try {
     await updateCheckinRemark(dialog.recordId, { remark: dialog.text || undefined })
     const record = records.value.find((r) => r.id === dialog.recordId)
-    if (record) record.remark = dialog.text || null
+    if (record) record.remark = dialog.text || undefined
     ElMessage.success('备注已更新')
     remarkDialog.value = { visible: false, recordId: null, text: '' }
   } catch (err: unknown) {
