@@ -1,7 +1,7 @@
 import { http, unwrap, type ApiResponse } from './http'
 import type { ThemeName } from '../stores/theme'
 
-export type MusicId = 'none' | 'rain' | 'lofi' | 'library'
+export type MusicId = 'none' | 'piano_spirited_away'
 
 export interface SystemSettings {
   subjects: string[]
@@ -23,9 +23,7 @@ export const defaultSettings: SystemSettings = {
 
 export const musicOptions: Array<{ id: MusicId; name: string; desc: string }> = [
   { id: 'none', name: '无音乐', desc: '进入系统后保持安静' },
-  { id: 'rain', name: '雨声自习室', desc: '低频雨声，适合长时间阅读' },
-  { id: 'lofi', name: '轻音乐专注', desc: '柔和节拍，适合刷题' },
-  { id: 'library', name: '图书馆白噪音', desc: '轻微环境声，适合背诵' }
+  { id: 'piano_spirited_away', name: '千与千寻钢琴版', desc: '舒缓钢琴，适合放松' }
 ]
 
 export function getSettings() {

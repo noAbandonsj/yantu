@@ -22,7 +22,7 @@ import java.util.Set;
 @Service
 public class SystemSettingService {
     private static final List<String> DEFAULT_SUBJECTS = List.of("数学", "英语", "政治", "专业课");
-    private static final Set<String> MUSIC_IDS = Set.of("none", "rain", "lofi", "library");
+    private static final Set<String> MUSIC_IDS = Set.of("none", "piano_spirited_away");
     private static final Set<String> THEMES = Set.of("ink", "night", "grid", "sakura");
 
     private final SystemSettingMapper settingMapper;

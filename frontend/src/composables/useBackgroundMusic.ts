@@ -4,9 +4,7 @@ import { useSettingsStore } from '../stores/settings'
 import type { MusicId } from '../api/settings'
 
 const audioPaths: Record<Exclude<MusicId, 'none'>, string> = {
-  rain: '/audio/rain.wav',
-  lofi: '/audio/lofi.wav',
-  library: '/audio/library.wav'
+  piano_spirited_away: '/audio/Piano_Spirited_Away.ogg'
 }
 
 const audio = typeof Audio !== 'undefined' ? new Audio() : null

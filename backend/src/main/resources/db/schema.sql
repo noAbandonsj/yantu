@@ -35,7 +35,7 @@ CREATE TABLE system_setting (
   UNIQUE KEY uk_system_setting_user (user_id),
   CONSTRAINT fk_system_setting_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
   CONSTRAINT ck_system_setting_pomodoro CHECK (default_pomodoro_minutes BETWEEN 1 AND 180),
-  CONSTRAINT ck_system_setting_music CHECK (music_id IN ('none','rain','lofi','library')),
+  CONSTRAINT ck_system_setting_music CHECK (music_id IN ('none','piano_spirited_away')),
   CONSTRAINT ck_system_setting_theme CHECK (theme IN ('ink','night','grid','sakura'))
 ) ENGINE=InnoDB;
 
