@@ -5,6 +5,19 @@ VALUES
   ('admin', '$2a$12$5zpc5o9BB1GbCW3fUcIBVOPcBDudWFNVPtBdJmiXMrESWj77gS54G', '管理员', 'admin@example.com', 'ADMIN', 'ACTIVE'),
   ('student', '$2a$12$jchE/fRoGCErTIpWRtCW4u7nEmekXLhcymBhGB1eu0c6GXiaQr24O', '学生', 'student@example.com', 'STUDENT', 'ACTIVE');
 
+INSERT INTO system_setting
+  (user_id, subjects_json, default_subject, music_id, music_enabled, default_pomodoro_minutes, theme)
+SELECT id, JSON_ARRAY('数学', '英语', '政治', '专业课'), '数学', 'none', 0, 25, 'ink'
+FROM sys_user
+WHERE username IN ('admin', 'student')
+ON DUPLICATE KEY UPDATE
+  subjects_json = VALUES(subjects_json),
+  default_subject = VALUES(default_subject),
+  music_id = VALUES(music_id),
+  music_enabled = VALUES(music_enabled),
+  default_pomodoro_minutes = VALUES(default_pomodoro_minutes),
+  theme = VALUES(theme);
+
 INSERT INTO study_plan(user_id, title, subject, daily_target_minutes, start_date, target_date, status, remark)
 SELECT id, '数学强化阶段', '数学', 120, DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_ADD(CURDATE(), INTERVAL 23 DAY), 'ACTIVE', '高数 + 线代'
 FROM sys_user WHERE username = 'student';

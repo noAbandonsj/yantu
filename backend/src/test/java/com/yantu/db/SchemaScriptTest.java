@@ -18,5 +18,7 @@ class SchemaScriptTest {
         assertThat(sql).contains("CREATE TABLE checkin");
         assertThat(sql).contains("CREATE TABLE wrong_question");
         assertThat(sql).contains("CREATE TABLE resource");
+        assertThat(sql).contains("CREATE TABLE system_setting");
+        assertThat(sql).contains("UNIQUE KEY uk_system_setting_user");
     }
 }

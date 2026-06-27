@@ -21,6 +21,24 @@ CREATE TABLE sys_user (
   CONSTRAINT ck_sys_user_status CHECK (status IN ('ACTIVE','DISABLED'))
 ) ENGINE=InnoDB;
 
+CREATE TABLE system_setting (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  subjects_json JSON NOT NULL,
+  default_subject VARCHAR(30) NULL,
+  music_id VARCHAR(50) NOT NULL DEFAULT 'none',
+  music_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  default_pomodoro_minutes INT NOT NULL DEFAULT 25,
+  theme VARCHAR(30) NOT NULL DEFAULT 'ink',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_system_setting_user (user_id),
+  CONSTRAINT fk_system_setting_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  CONSTRAINT ck_system_setting_pomodoro CHECK (default_pomodoro_minutes BETWEEN 1 AND 180),
+  CONSTRAINT ck_system_setting_music CHECK (music_id IN ('none','rain','lofi','library')),
+  CONSTRAINT ck_system_setting_theme CHECK (theme IN ('ink','night','grid','sakura'))
+) ENGINE=InnoDB;
+
 CREATE TABLE study_plan (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   user_id BIGINT NOT NULL,
