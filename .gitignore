@@ -21,6 +21,8 @@ logs/
 
 uploads/
 yantu-uploads/
+transfer/*
+!transfer/yantu-dev-data.zip
 
 .env
 .env.local

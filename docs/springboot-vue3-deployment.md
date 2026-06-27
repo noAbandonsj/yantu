@@ -4,6 +4,23 @@
 
 ## 数据库
 
+### 空库或演示数据初始化
+
+如果只需要空库或演示数据，推荐在 Windows PowerShell 下使用初始化脚本：
+
+```powershell
+.\scripts\init-db.ps1 -RootUser root -Seed
+```
+
+脚本默认保留已有数据库；如果数据库已存在表，会中止并提示备份。确认要重建时再显式传入
+`-Reset`：
+
+```powershell
+.\scripts\init-db.ps1 -RootUser root -RootPassword 123456 -Seed -Reset
+```
+
+也可以按下面方式手动执行 SQL。
+
 执行新库脚本：
 
 ```powershell
@@ -17,6 +34,45 @@ mysql -u root -p < backend/src/main/resources/db/seed-dev.sql
 ```
 
 新版本使用 `yantu_assistant_v2`，不迁移旧 JSP 版本数据。
+
+### 迁移本机真实数据
+
+如果需要把一台电脑上的真实数据迁移到另一台电脑，使用数据包脚本。数据包包含：
+
+- MySQL 数据库完整 dump；
+- `uploads/` 上传目录（资料文件、错题图片）；
+- `frontend/public/audio/` 前端内置音乐文件。
+
+源电脑导出：
+
+```powershell
+.\scripts\export-data-package.ps1 -RootUser root -RootPassword 123456
+```
+
+将生成的 `transfer/yantu-data-*.zip` 拷贝到目标电脑项目目录后导入：
+
+```powershell
+.\scripts\import-data-package.ps1 -PackagePath .\transfer\yantu-data-20260628-001122.zip -RootUser root -RootPassword 目标MySQL密码 -Reset
+```
+
+仓库也可以提交固定命名的虚拟开发数据包：
+
+```text
+transfer/yantu-dev-data.zip
+```
+
+目标电脑拉取仓库后可直接导入：
+
+```powershell
+.\scripts\import-data-package.ps1 -PackagePath .\transfer\yantu-dev-data.zip -RootUser root -RootPassword 目标MySQL密码 -Reset
+```
+
+`-Reset` 会删除并重建目标电脑上的 `yantu_assistant_v2`。导入会把音频恢复到
+`frontend/public/audio/`；如果目标电脑使用 `frontend/dist/` 部署静态资源，导入后重新执行
+`npm run build`。
+
+> Git 提交建议：当前数据均为虚拟开发测试数据，因此允许提交固定文件 `transfer/yantu-dev-data.zip`。
+> 临时导出的 `transfer/yantu-data-*.zip` 仍会被忽略，避免仓库里堆积多个重复数据包。以后如果数据包里出现真实用户数据，再改为通过网盘、U 盘或局域网单独传输。
 
 ## 配置
 
@@ -33,6 +89,17 @@ backend/src/main/resources/application.yml
 - `spring.datasource.password`
 - `yantu.jwt.secret`
 - `yantu.upload.root`
+
+数据库连接支持环境变量覆盖，便于在别人电脑上运行而不改源码：
+
+```powershell
+$env:DB_HOST='localhost'
+$env:DB_PORT='3306'
+$env:DB_NAME='yantu_assistant_v2'
+$env:DB_USERNAME='root'
+$env:DB_PASSWORD='你的MySQL密码'
+$env:YANTU_UPLOAD_ROOT='D:\Java\code\project\yantu\uploads'
+```
 
 ## 构建
 

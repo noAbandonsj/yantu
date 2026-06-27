@@ -116,6 +116,91 @@ mysql -u root -p < backend/src/main/resources/db/seed-dev.sql
 | student1 | Student12345 | STUDENT |
 | student2 | Student12345 | STUDENT（禁用） |
 
+### 2.1 新电脑一键初始化数据库（推荐）
+
+如果只需要一套空库或演示数据，Windows PowerShell 下可以直接使用项目脚本完成建库建表，默认不会删除已有数据：
+
+```powershell
+.\scripts\init-db.ps1 -RootUser root -Seed
+```
+
+脚本会提示输入 MySQL root 密码；`-Seed` 会导入演示账号和示例数据。若需要重建空库，显式增加
+`-Reset`：
+
+```powershell
+.\scripts\init-db.ps1 -RootUser root -RootPassword 123456 -Seed -Reset
+```
+
+如果别人的 MySQL root 密码不是 `123456`，后端启动前可以用环境变量覆盖连接配置，无需改源码：
+
+```powershell
+$env:DB_HOST='localhost'
+$env:DB_PORT='3306'
+$env:DB_NAME='yantu_assistant_v2'
+$env:DB_USERNAME='root'
+$env:DB_PASSWORD='你的MySQL密码'
+```
+
+也可以让脚本创建最小权限应用账号：
+
+```powershell
+.\scripts\init-db.ps1 -RootUser root -Seed -CreateAppUser -AppUser yantu
+$env:DB_USERNAME='yantu'
+$env:DB_PASSWORD='刚才输入的应用账号密码'
+```
+
+### 2.2 迁移本机真实数据到别人电脑
+
+如果要把你电脑里的账号、学习记录、资料、错题图片和音乐一起带到新电脑，用数据包脚本。导出包包含：
+
+- MySQL 数据库 `yantu_assistant_v2` 的完整 dump；
+- 后端上传文件目录 `uploads/`，包括资料文件和错题图片；
+- 前端音乐目录 `frontend/public/audio/`，包括 `Piano_Spirited_Away.ogg`。
+
+在你的电脑上导出：
+
+```powershell
+.\scripts\export-data-package.ps1 -RootUser root -RootPassword 123456
+```
+
+脚本会生成类似下面的文件：
+
+```text
+transfer/yantu-data-20260628-001122.zip
+```
+
+把这个 zip 和项目源码拷到对方电脑后，在对方电脑项目根目录导入：
+
+```powershell
+.\scripts\import-data-package.ps1 -PackagePath .\transfer\yantu-data-20260628-001122.zip -RootUser root -RootPassword 对方MySQL密码 -Reset
+```
+
+仓库也可以提交固定命名的虚拟开发数据包：
+
+```text
+transfer/yantu-dev-data.zip
+```
+
+其他电脑拉取仓库后可以直接导入该开发包：
+
+```powershell
+.\scripts\import-data-package.ps1 -PackagePath .\transfer\yantu-dev-data.zip -RootUser root -RootPassword 对方MySQL密码 -Reset
+```
+
+`-Reset` 会重建 `yantu_assistant_v2`，用于完整恢复你电脑的数据。导入后按对方电脑的 MySQL 密码设置后端环境变量：
+
+```powershell
+$env:DB_USERNAME='root'
+$env:DB_PASSWORD='对方MySQL密码'
+$env:YANTU_UPLOAD_ROOT='D:\Java\code\project\yantu\uploads'
+```
+
+音乐播放依赖 `frontend/public/audio/` 下的静态文件。导入脚本会恢复该目录；如果对方运行的是生产构建，需要导入后重新执行
+`npm run build`，让音频复制到 `frontend/dist/audio/`。
+
+> Git 提交建议：当前数据均为虚拟开发测试数据，因此允许提交固定文件 `transfer/yantu-dev-data.zip`。
+> 临时导出的 `transfer/yantu-data-*.zip` 仍会被忽略，避免仓库里堆积多个重复数据包。以后如果数据包里出现真实用户数据，再改为通过网盘、U 盘或局域网单独传输。
+
 ### 3. 配置 application.yml
 
 后端配置文件为 `backend/src/main/resources/application.yml`，按需修改数据库连接等参数。
