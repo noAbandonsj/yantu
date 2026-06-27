@@ -52,20 +52,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { checkin, recentCheckins, updateCheckinRemark, type CheckinRecord } from '../../api/study'
 import PageHeader from '../../components/PageHeader.vue'
+import { formatAppDate } from '../../utils/date'
 
 const remark = ref('')
 const loading = ref(false)
 const records = ref<CheckinRecord[]>([])
 const savingRemark = ref(false)
 const remarkDialog = ref({ visible: false, recordId: null as number | null, text: '' })
+let dateRefreshTimer: ReturnType<typeof window.setInterval> | undefined
 
-const today = new Date().toISOString().slice(0, 10)
-const todayChecked = computed(() => records.value.some((r) => r.checkinDate === today))
-const todayMinutes = computed(() => records.value.find((r) => r.checkinDate === today)?.studyMinutes ?? 0)
+const today = ref(formatAppDate())
+const todayChecked = computed(() => records.value.some((r) => r.checkinDate === today.value))
+const todayMinutes = computed(() => records.value.find((r) => r.checkinDate === today.value)?.studyMinutes ?? 0)
 
 async function load() {
   try {
@@ -73,6 +75,17 @@ async function load() {
   } catch (err: unknown) {
     ElMessage.error('加载打卡记录失败')
   }
+}
+
+function refreshIfDateChanged() {
+  const current = formatAppDate()
+  if (current === today.value) return
+  today.value = current
+  void load()
+}
+
+function refreshWhenVisible() {
+  if (!document.hidden) refreshIfDateChanged()
 }
 
 async function doCheckin() {
@@ -112,7 +125,20 @@ async function saveRemark() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  dateRefreshTimer = window.setInterval(refreshIfDateChanged, 60_000)
+  window.addEventListener('focus', refreshIfDateChanged)
+  document.addEventListener('visibilitychange', refreshWhenVisible)
+})
+
+onUnmounted(() => {
+  if (dateRefreshTimer) {
+    window.clearInterval(dateRefreshTimer)
+  }
+  window.removeEventListener('focus', refreshIfDateChanged)
+  document.removeEventListener('visibilitychange', refreshWhenVisible)
+})
 </script>
 
 <style scoped>
