@@ -63,6 +63,69 @@ Authorization: Bearer <accessToken>
 > 上述清单反映后端已落地接口。前端 Vue 3 工程（`frontend/`）按此契约对接，未实现的
 > 后端接口前端会以约定的请求/响应结构先行编码，待后端补齐后自动连通。
 
+## 学习计划
+
+### GET /api/plans
+
+读取当前登录用户的学习计划分页列表。计划响应会包含从 `study_record` 聚合出的累计完成分钟数、今日完成分钟数和今日进度百分比，不在 `study_plan` 表中冗余存储。
+
+响应 `records[]`：
+
+```json
+{
+  "id": 1,
+  "title": "数学强化",
+  "subject": "数学",
+  "dailyTargetMinutes": 60,
+  "status": "ACTIVE",
+  "remark": "高数复盘",
+  "completedMinutes": 1800,
+  "todayCompletedMinutes": 45,
+  "progressPercent": 75
+}
+```
+
+`completedMinutes` 只统计该计划下 `status='COMPLETED'` 的累计学习记录；`todayCompletedMinutes`
+只统计今天该计划下 `status='COMPLETED'` 的学习记录；`progressPercent` 按“今日完成分钟数 /
+每日目标分钟数”计算，最大为 100。学习计划接口不再要求或返回开始日期、目标日期。
+
+### POST /api/plans
+
+创建学习计划。后端从 JWT 获取当前用户，计划默认状态为 `ACTIVE`。
+
+请求体：
+
+```json
+{
+  "title": "数学强化",
+  "subject": "数学",
+  "dailyTargetMinutes": 60,
+  "remark": "高数复盘"
+}
+```
+
+### PUT /api/plans/{id}
+
+更新当前登录用户自己的学习计划。请求体同 `POST /api/plans`。
+
+## 番茄钟与学习记录
+
+### POST /api/study-records/timer/start
+
+启动番茄钟。`planId` 可为空；如果传入，后端会校验计划属于当前登录用户且状态为 `ACTIVE`，并使用该计划的科目写入学习记录。
+
+请求体：
+
+```json
+{
+  "planId": 1,
+  "subject": "数学",
+  "plannedMinutes": 25
+}
+```
+
+`plannedMinutes` 范围为 1-180；同一用户已有运行中的番茄钟时返回 409。
+
 ## 每日打卡
 
 ### POST /api/checkins

@@ -47,10 +47,10 @@
 
 | **功能**  | **需求说明**                                           | **关键规则**                                            |
 |-----------|--------------------------------------------------------|---------------------------------------------------------|
-| 新增计划  | 填写计划名称、科目、每日目标时长、开始日期和目标日期。 | 开始日期不得晚于目标日期；目标时长必须大于 0。          |
+| 新增计划  | 填写计划名称、科目、每日目标时长和备注。               | 目标时长必须大于 0。                                    |
 | 计划列表  | 按进行中、已完成、已暂停筛选，并查看累计学习时长。     | 默认按创建时间倒序显示。                                |
 | 编辑/删除 | 修改计划内容，或删除不再使用的计划。                   | 只能操作本人计划；删除前需二次确认。                    |
-| 完成情况  | 根据计划对应的学习记录统计实际时长和完成比例。         | 完成比例 = 实际学习时长 ÷ 计划目标时长，最高显示 100%。 |
+| 完成情况  | 根据计划对应的学习记录统计累计时长和今日完成比例。     | 今日完成比例 = 今日实际时长 ÷ 每日目标时长，最高显示 100%。 |
 
 ## 3.3 每日打卡
 
@@ -174,7 +174,7 @@
 |----------------|----------------------|---------------------------------------------------------------------------------------------------------------------------|
 | sys_user       | 用户和管理员账号     | id, username, password_hash, nickname, email, avatar, role, status, created_at, updated_at                                |
 | system_setting | 用户系统设置         | id, user_id, subjects_json, default_subject, music_id, music_enabled, default_pomodoro_minutes, theme, created_at, updated_at |
-| study_plan     | 学习计划             | id, user_id, title, subject, daily_target_minutes, start_date, target_date, status, created_at, updated_at                |
+| study_plan     | 学习计划             | id, user_id, title, subject, daily_target_minutes, status, remark, created_at, updated_at；start_date、target_date 为兼容旧表结构保留字段，不对页面/API 暴露 |
 | checkin        | 每日打卡             | id, user_id, checkin_date, study_minutes, remark, created_at                                                              |
 | study_record   | 番茄钟和手动学习记录 | id, user_id, plan_id, subject, record_type, start_time, end_time, duration_minutes, study_date, remark                    |
 | wrong_question | 错题记录             | id, user_id, subject, title, content, answer, analysis, image_url, mastery_status, created_at, updated_at                 |

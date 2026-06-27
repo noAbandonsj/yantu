@@ -34,8 +34,9 @@ export interface PlanProgress {
   planId: number
   title: string
   subject: string
-  progress: number
-  status: string
+  completedMinutes: number
+  todayCompletedMinutes: number
+  progressPercent: number
 }
 
 export function getOverview() {

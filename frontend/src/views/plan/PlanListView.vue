@@ -34,23 +34,31 @@
     </el-form>
 
     <el-table :data="plans" v-loading="loading" border stripe>
-      <el-table-column prop="title" label="标题" min-width="140" />
-      <el-table-column prop="subject" label="科目" width="100" />
-      <el-table-column prop="dailyTargetMinutes" label="每日目标" width="100">
+      <el-table-column prop="title" label="标题" min-width="150" show-overflow-tooltip />
+      <el-table-column prop="subject" label="科目" width="90" />
+      <el-table-column prop="dailyTargetMinutes" label="每日目标" width="90">
         <template #default="{ row }">{{ row.dailyTargetMinutes }} 分钟</template>
       </el-table-column>
-      <el-table-column prop="startDate" label="开始日期" width="120" />
-      <el-table-column prop="targetDate" label="目标日期" width="120" />
-      <el-table-column prop="status" label="状态" width="100">
+      <el-table-column prop="completedMinutes" label="已完成" width="90">
+        <template #default="{ row }">{{ row.completedMinutes }} 分钟</template>
+      </el-table-column>
+      <el-table-column prop="progressPercent" label="进度" min-width="250">
+        <template #default="{ row }">
+          <el-progress class="plan-progress" :percentage="row.progressPercent" :stroke-width="14" />
+        </template>
+      </el-table-column>
+      <el-table-column prop="status" label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="240" fixed="right">
+      <el-table-column label="操作" width="240">
         <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button size="small" :disabled="row.status === 'COMPLETED'" @click="changeStatus(row, 'COMPLETED')">完成</el-button>
-          <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+          <div class="action-buttons">
+            <el-button size="small" @click="openEdit(row)">编辑</el-button>
+            <el-button size="small" :disabled="row.status === 'COMPLETED'" @click="changeStatus(row, 'COMPLETED')">完成</el-button>
+            <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -78,8 +86,6 @@
           <el-input-number v-model="form.dailyTargetMinutes" :min="1" :max="1440" />
           <span class="unit">分钟</span>
         </el-form-item>
-        <el-form-item label="开始日期" prop="startDate"><el-date-picker v-model="form.startDate" type="date" value-format="YYYY-MM-DD" /></el-form-item>
-        <el-form-item label="目标日期" prop="targetDate"><el-date-picker v-model="form.targetDate" type="date" value-format="YYYY-MM-DD" /></el-form-item>
         <el-form-item label="备注"><el-input v-model="form.remark" type="textarea" /></el-form-item>
       </el-form>
       <template #footer>
@@ -113,15 +119,12 @@ const saving = ref(false)
 const formRef = ref<FormInstance>()
 const editingId = ref<number | null>(null)
 const form = reactive<PlanRequest>({
-  title: '', subject: '', dailyTargetMinutes: 60,
-  startDate: '', targetDate: '', remark: ''
+  title: '', subject: '', dailyTargetMinutes: 60, remark: ''
 })
 const rules: FormRules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
   subject: [{ required: true, message: '请输入科目', trigger: 'blur' }],
-  dailyTargetMinutes: [{ required: true, message: '请输入每日目标', trigger: 'blur' }],
-  startDate: [{ required: true, message: '请选择开始日期', trigger: 'change' }],
-  targetDate: [{ required: true, message: '请选择目标日期', trigger: 'change' }]
+  dailyTargetMinutes: [{ required: true, message: '请输入每日目标', trigger: 'blur' }]
 }
 
 function statusType(status: string) {
@@ -151,8 +154,6 @@ function openCreate() {
     title: '',
     subject: settings.defaultSubject || '',
     dailyTargetMinutes: 60,
-    startDate: '',
-    targetDate: '',
     remark: ''
   })
   dialogVisible.value = true
@@ -163,7 +164,7 @@ function openEdit(row: Plan) {
   editingId.value = row.id
   Object.assign(form, {
     title: row.title, subject: row.subject, dailyTargetMinutes: row.dailyTargetMinutes,
-    startDate: row.startDate, targetDate: row.targetDate, remark: row.remark || ''
+    remark: row.remark || ''
   })
   dialogVisible.value = true
 }
@@ -172,10 +173,6 @@ async function save() {
   if (!formRef.value) return
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
-  if (form.startDate > form.targetDate) {
-    ElMessage.error('开始日期不能晚于目标日期')
-    return
-  }
   saving.value = true
   try {
     if (editing.value && editingId.value) {
@@ -226,4 +223,16 @@ onMounted(async () => {
 .page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 .unit { margin-left: 8px; color: var(--ink-faint); }
+.plan-progress {
+  width: 100%;
+}
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.action-buttons :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
 </style>

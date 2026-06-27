@@ -2,6 +2,8 @@ package com.yantu.study.service;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.yantu.common.exception.BusinessException;
+import com.yantu.plan.entity.StudyPlan;
+import com.yantu.plan.mapper.StudyPlanMapper;
 import com.yantu.study.dto.CheckinRequest;
 import com.yantu.study.dto.TimerStartRequest;
 import com.yantu.study.entity.Checkin;
@@ -32,12 +34,14 @@ class StudyServiceTest {
     private StudyRecordMapper recordMapper;
     @Mock
     private CheckinMapper checkinMapper;
+    @Mock
+    private StudyPlanMapper planMapper;
 
     private StudyService studyService;
 
     @BeforeEach
     void setUp() {
-        studyService = new StudyService(recordMapper, checkinMapper);
+        studyService = new StudyService(recordMapper, checkinMapper, planMapper);
     }
 
     @Test
@@ -49,6 +53,46 @@ class StudyServiceTest {
         assertThatThrownBy(() -> studyService.startTimer(1L, new TimerStartRequest(null, "英语", 25)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("已有运行中的番茄钟");
+    }
+
+    @Test
+    void startTimerLinksOwnedActivePlan() {
+        when(recordMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+        StudyPlan plan = activePlan(8L, 1L, "数学");
+        when(planMapper.selectOne(any(Wrapper.class))).thenReturn(plan);
+
+        studyService.startTimer(1L, new TimerStartRequest(8L, "数学", 25));
+
+        verify(recordMapper).insert(org.mockito.ArgumentMatchers.<StudyRecord>argThat(record ->
+                record.getPlanId().equals(8L)
+                        && record.getSubject().equals("数学")
+                        && record.getStatus().equals("RUNNING")));
+    }
+
+    @Test
+    void startTimerRejectsPlanOutsideCurrentUser() {
+        when(recordMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+        when(planMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+
+        assertThatThrownBy(() -> studyService.startTimer(1L, new TimerStartRequest(99L, "数学", 25)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("计划不存在");
+
+        verify(recordMapper, never()).insert(any(StudyRecord.class));
+    }
+
+    @Test
+    void startTimerRejectsInactivePlan() {
+        when(recordMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+        StudyPlan plan = activePlan(8L, 1L, "数学");
+        plan.setStatus("PAUSED");
+        when(planMapper.selectOne(any(Wrapper.class))).thenReturn(plan);
+
+        assertThatThrownBy(() -> studyService.startTimer(1L, new TimerStartRequest(8L, "数学", 25)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("只能关联进行中的计划");
+
+        verify(recordMapper, never()).insert(any(StudyRecord.class));
     }
 
     @Test
@@ -116,5 +160,18 @@ class StudyServiceTest {
         assertThatThrownBy(() -> studyService.updateCheckinRemark(1L, 99L, new CheckinRequest("越权修改")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("打卡记录不存在");
+    }
+
+    private StudyPlan activePlan(Long id, Long userId, String subject) {
+        StudyPlan plan = new StudyPlan();
+        plan.setId(id);
+        plan.setUserId(userId);
+        plan.setTitle("数学强化");
+        plan.setSubject(subject);
+        plan.setDailyTargetMinutes(60);
+        plan.setStartDate(LocalDate.now());
+        plan.setTargetDate(LocalDate.now().plusDays(6));
+        plan.setStatus("ACTIVE");
+        return plan;
     }
 }

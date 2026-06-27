@@ -40,8 +40,10 @@
         </div>
       </template>
       <div v-for="p in plans" :key="p.planId" class="progress-item">
-        <div class="progress-label">{{ p.title }}<span class="progress-sub">（{{ p.subject }}）</span></div>
-        <el-progress :percentage="p.progress" :status="p.progress >= 100 ? 'success' : ''" />
+        <div class="progress-label">
+          {{ p.title }}<span class="progress-sub">（{{ p.subject }} · 今日 {{ p.todayCompletedMinutes }} 分钟 / 累计 {{ p.completedMinutes }} 分钟）</span>
+        </div>
+        <el-progress :percentage="p.progressPercent" :stroke-width="14" :status="p.progressPercent >= 100 ? 'success' : ''" />
       </div>
       <el-empty v-if="!plans.length" description="暂无计划" />
     </el-card>
@@ -206,11 +208,13 @@ useChartTheme(renderAll)
   margin-bottom: 0;
 }
 .progress-label {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   color: var(--ink-soft);
-  font-size: var(--fs-sm);
+  font-size: 12px;
+  line-height: 1.35;
 }
 .progress-sub {
   color: var(--ink-faint);
+  font-size: 11px;
 }
 </style>

@@ -85,10 +85,36 @@ public class StatisticsService {
     }
 
     public List<PlanProgressResponse> plans(Long userId) {
-        return planMapper.selectList(new LambdaQueryWrapper<StudyPlan>().eq(StudyPlan::getUserId, userId))
-                .stream()
-                .map(plan -> new PlanProgressResponse(plan.getId(), plan.getTitle(), 0))
+        List<StudyPlan> plans = planMapper.selectList(new LambdaQueryWrapper<StudyPlan>().eq(StudyPlan::getUserId, userId));
+        if (plans.isEmpty()) {
+            return List.of();
+        }
+        List<Long> planIds = plans.stream().map(StudyPlan::getId).toList();
+        Map<Long, MinuteSummary> minutesByPlan = new HashMap<>();
+        LocalDate today = LocalDate.now();
+        for (StudyRecord record : recordMapper.selectList(new LambdaQueryWrapper<StudyRecord>()
+                .eq(StudyRecord::getUserId, userId)
+                .eq(StudyRecord::getStatus, "COMPLETED")
+                .in(StudyRecord::getPlanId, planIds))) {
+            minutesByPlan.computeIfAbsent(record.getPlanId(), ignored -> new MinuteSummary())
+                    .add(minutes(record), today.equals(record.getStudyDate()));
+        }
+        return plans.stream()
+                .map(plan -> {
+                    MinuteSummary minutes = minutesByPlan.getOrDefault(plan.getId(), MinuteSummary.empty());
+                    return new PlanProgressResponse(plan.getId(), plan.getTitle(), plan.getSubject(),
+                            minutes.completedMinutes, minutes.todayCompletedMinutes,
+                            progressPercent(plan, minutes.todayCompletedMinutes));
+                })
                 .toList();
+    }
+
+    private int progressPercent(StudyPlan plan, int todayCompletedMinutes) {
+        int targetMinutes = plan.getDailyTargetMinutes();
+        if (targetMinutes <= 0) {
+            return 0;
+        }
+        return Math.min(100, (int) Math.floor(todayCompletedMinutes * 100.0 / targetMinutes));
     }
 
     private List<StudyRecord> completedRecordsSince(Long userId, LocalDate start) {
@@ -107,6 +133,22 @@ public class StatisticsService {
 
     private int minutes(StudyRecord record) {
         return record.getDurationMinutes() == null ? 0 : record.getDurationMinutes();
+    }
+
+    private static final class MinuteSummary {
+        private int completedMinutes;
+        private int todayCompletedMinutes;
+
+        private static MinuteSummary empty() {
+            return new MinuteSummary();
+        }
+
+        private void add(int minutes, boolean today) {
+            completedMinutes += minutes;
+            if (today) {
+                todayCompletedMinutes += minutes;
+            }
+        }
     }
 
     private long checkinStreak(Long userId) {

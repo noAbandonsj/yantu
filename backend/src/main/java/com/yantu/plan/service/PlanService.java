@@ -9,17 +9,26 @@ import com.yantu.plan.dto.PlanStatusRequest;
 import com.yantu.plan.entity.StudyPlan;
 import com.yantu.plan.mapper.StudyPlanMapper;
 import com.yantu.plan.vo.PlanResponse;
+import com.yantu.study.entity.StudyRecord;
+import com.yantu.study.mapper.StudyRecordMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 @Service
 public class PlanService {
     private final StudyPlanMapper planMapper;
+    private final StudyRecordMapper recordMapper;
 
-    public PlanService(StudyPlanMapper planMapper) {
+    public PlanService(StudyPlanMapper planMapper, StudyRecordMapper recordMapper) {
         this.planMapper = planMapper;
+        this.recordMapper = recordMapper;
     }
 
     public PageResponse<PlanResponse> list(Long userId, int page, int size, String status, String subject) {
@@ -29,8 +38,11 @@ public class PlanService {
                 .eq(StringUtils.hasText(subject), StudyPlan::getSubject, subject)
                 .orderByDesc(StudyPlan::getCreatedAt);
         Page<StudyPlan> result = planMapper.selectPage(Page.of(page, size), wrapper);
+        Map<Long, MinuteSummary> minutes = minutesByPlan(userId, result.getRecords());
         return new PageResponse<>(
-                result.getRecords().stream().map(this::toResponse).toList(),
+                result.getRecords().stream()
+                        .map(plan -> toResponse(plan, minutes.getOrDefault(plan.getId(), MinuteSummary.empty())))
+                        .toList(),
                 result.getCurrent(),
                 result.getSize(),
                 result.getTotal()
@@ -39,22 +51,23 @@ public class PlanService {
 
     @Transactional
     public PlanResponse create(Long userId, PlanRequest request) {
-        validateDates(request);
         StudyPlan plan = new StudyPlan();
         fill(plan, request);
         plan.setUserId(userId);
         plan.setStatus("ACTIVE");
+        LocalDate today = LocalDate.now();
+        plan.setStartDate(today);
+        plan.setTargetDate(today);
         planMapper.insert(plan);
-        return toResponse(plan);
+        return toResponse(plan, MinuteSummary.empty());
     }
 
     @Transactional
     public PlanResponse update(Long userId, Long planId, PlanRequest request) {
-        validateDates(request);
         StudyPlan plan = requireOwned(userId, planId);
         fill(plan, request);
         planMapper.updateById(plan);
-        return toResponse(plan);
+        return toResponse(plan, minutesForPlan(userId, plan));
     }
 
     @Transactional
@@ -68,13 +81,7 @@ public class PlanService {
         StudyPlan plan = requireOwned(userId, planId);
         plan.setStatus(request.status());
         planMapper.updateById(plan);
-        return toResponse(plan);
-    }
-
-    private void validateDates(PlanRequest request) {
-        if (request.startDate().isAfter(request.targetDate())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "开始日期不能晚于目标日期");
-        }
+        return toResponse(plan, minutesForPlan(userId, plan));
     }
 
     private StudyPlan requireOwned(Long userId, Long planId) {
@@ -91,13 +98,58 @@ public class PlanService {
         plan.setTitle(request.title());
         plan.setSubject(request.subject());
         plan.setDailyTargetMinutes(request.dailyTargetMinutes());
-        plan.setStartDate(request.startDate());
-        plan.setTargetDate(request.targetDate());
         plan.setRemark(request.remark());
     }
 
-    private PlanResponse toResponse(StudyPlan plan) {
+    private Map<Long, MinuteSummary> minutesByPlan(Long userId, List<StudyPlan> plans) {
+        if (plans.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> planIds = plans.stream().map(StudyPlan::getId).toList();
+        Map<Long, MinuteSummary> result = new HashMap<>();
+        LocalDate today = LocalDate.now();
+        for (StudyRecord record : recordMapper.selectList(new LambdaQueryWrapper<StudyRecord>()
+                .eq(StudyRecord::getUserId, userId)
+                .eq(StudyRecord::getStatus, "COMPLETED")
+                .in(StudyRecord::getPlanId, planIds))) {
+            int minutes = record.getDurationMinutes() == null ? 0 : record.getDurationMinutes();
+            result.computeIfAbsent(record.getPlanId(), ignored -> new MinuteSummary())
+                    .add(minutes, today.equals(record.getStudyDate()));
+        }
+        return result;
+    }
+
+    private MinuteSummary minutesForPlan(Long userId, StudyPlan plan) {
+        return minutesByPlan(userId, List.of(plan)).getOrDefault(plan.getId(), MinuteSummary.empty());
+    }
+
+    private int progressPercent(StudyPlan plan, int todayCompletedMinutes) {
+        int targetMinutes = plan.getDailyTargetMinutes();
+        if (targetMinutes <= 0) {
+            return 0;
+        }
+        return Math.min(100, (int) Math.floor(todayCompletedMinutes * 100.0 / targetMinutes));
+    }
+
+    private PlanResponse toResponse(StudyPlan plan, MinuteSummary minutes) {
         return new PlanResponse(plan.getId(), plan.getTitle(), plan.getSubject(), plan.getDailyTargetMinutes(),
-                plan.getStartDate(), plan.getTargetDate(), plan.getStatus(), plan.getRemark());
+                plan.getStatus(), plan.getRemark(), minutes.completedMinutes, minutes.todayCompletedMinutes,
+                progressPercent(plan, minutes.todayCompletedMinutes));
+    }
+
+    private static final class MinuteSummary {
+        private int completedMinutes;
+        private int todayCompletedMinutes;
+
+        private static MinuteSummary empty() {
+            return new MinuteSummary();
+        }
+
+        private void add(int minutes, boolean today) {
+            completedMinutes += minutes;
+            if (today) {
+                todayCompletedMinutes += minutes;
+            }
+        }
     }
 }

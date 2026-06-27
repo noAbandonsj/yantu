@@ -14,8 +14,24 @@
 
     <div v-else class="timer-start">
       <el-form :model="startForm" label-width="100px" style="max-width: 420px">
+        <el-form-item label="学习计划">
+          <el-select
+            v-model="startForm.planId"
+            clearable
+            filterable
+            placeholder="可选择进行中的计划"
+            @change="onPlanChange"
+          >
+            <el-option
+              v-for="plan in activePlans"
+              :key="plan.id"
+              :label="`${plan.title}（${plan.subject}）`"
+              :value="plan.id"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item label="科目">
-          <el-select v-model="startForm.subject" filterable allow-create placeholder="例如：数学">
+          <el-select v-model="startForm.subject" filterable allow-create placeholder="例如：数学" :disabled="startForm.planId != null">
             <el-option v-for="subject in settings.subjects" :key="subject" :label="subject" :value="subject" />
           </el-select>
         </el-form-item>
@@ -33,33 +49,56 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, onMounted } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { usePomodoro } from '../../composables/usePomodoro'
 import PageHeader from '../../components/PageHeader.vue'
 import { useSettingsStore } from '../../stores/settings'
+import { listPlans, type Plan } from '../../api/plans'
 
 const {
   running, display, starting, completing, cancelling,
   start, complete, cancel,
 } = usePomodoro()
 const settings = useSettingsStore()
+const activePlans = ref<Plan[]>([])
 
 // 表单状态仅本页需要，保留在本地。
-const startForm = reactive({ subject: '', plannedMinutes: 25 })
+const startForm = reactive<{ planId: number | null; subject: string; plannedMinutes: number }>({
+  planId: null,
+  subject: '',
+  plannedMinutes: 25
+})
 
 onMounted(async () => {
   if (!settings.loaded) await settings.load()
+  await loadActivePlans()
   if (!startForm.subject) startForm.subject = settings.defaultSubject || ''
   startForm.plannedMinutes = settings.defaultPomodoroMinutes || 25
 })
+
+async function loadActivePlans() {
+  try {
+    const page = await listPlans({ page: 1, size: 100, status: 'ACTIVE' })
+    activePlans.value = page.records
+  } catch (err: unknown) {
+    ElMessage.error('加载学习计划失败')
+  }
+}
+
+function onPlanChange(planId: number | null) {
+  const plan = activePlans.value.find((item) => item.id === planId)
+  if (!plan) return
+  startForm.subject = plan.subject
+  startForm.plannedMinutes = Math.min(plan.dailyTargetMinutes, 180)
+}
 
 function onStart() {
   if (!startForm.subject) {
     ElMessage.warning('请输入科目')
     return
   }
-  start({ subject: startForm.subject, plannedMinutes: startForm.plannedMinutes })
+  start({ planId: startForm.planId, subject: startForm.subject, plannedMinutes: startForm.plannedMinutes })
 }
 </script>
 

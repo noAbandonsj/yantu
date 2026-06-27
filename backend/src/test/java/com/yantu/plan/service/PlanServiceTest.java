@@ -1,9 +1,14 @@
 package com.yantu.plan.service;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yantu.common.exception.BusinessException;
 import com.yantu.plan.dto.PlanRequest;
+import com.yantu.plan.entity.StudyPlan;
 import com.yantu.plan.mapper.StudyPlanMapper;
+import com.yantu.plan.vo.PlanResponse;
+import com.yantu.study.entity.StudyRecord;
+import com.yantu.study.mapper.StudyRecordMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,8 +16,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -21,22 +29,29 @@ import static org.mockito.Mockito.when;
 class PlanServiceTest {
     @Mock
     private StudyPlanMapper planMapper;
+    @Mock
+    private StudyRecordMapper recordMapper;
 
     private PlanService planService;
 
     @BeforeEach
     void setUp() {
-        planService = new PlanService(planMapper);
+        planService = new PlanService(planMapper, recordMapper);
     }
 
     @Test
-    void rejectsStartDateAfterTargetDate() {
-        PlanRequest request = new PlanRequest("数学强化", "数学", 60,
-                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 8, 1), "备注");
+    void createDoesNotRequireDatesAndInitializesHiddenDateColumns() {
+        PlanRequest request = new PlanRequest("数学强化", "数学", 60, "备注");
 
-        assertThatThrownBy(() -> planService.create(1L, request))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("开始日期不能晚于目标日期");
+        PlanResponse response = planService.create(1L, request);
+
+        var captor = forClass(StudyPlan.class);
+        org.mockito.Mockito.verify(planMapper).insert(captor.capture());
+        StudyPlan inserted = captor.getValue();
+        assertThat(inserted.getStartDate()).isEqualTo(LocalDate.now());
+        assertThat(inserted.getTargetDate()).isEqualTo(LocalDate.now());
+        assertThat(response.title()).isEqualTo("数学强化");
+        assertThat(response.progressPercent()).isZero();
     }
 
     @Test
@@ -48,8 +63,44 @@ class PlanServiceTest {
                 .hasMessage("计划不存在");
     }
 
+    @Test
+    void listReturnsCompletedMinutesAndProgressPercent() {
+        StudyPlan plan = new StudyPlan();
+        plan.setId(8L);
+        plan.setUserId(1L);
+        plan.setTitle("数学强化");
+        plan.setSubject("数学");
+        plan.setDailyTargetMinutes(60);
+        plan.setStatus("ACTIVE");
+
+        Page<StudyPlan> page = Page.of(1, 10);
+        page.setRecords(List.of(plan));
+        page.setTotal(1);
+        when(planMapper.selectPage(any(Page.class), any(Wrapper.class))).thenReturn(page);
+
+        StudyRecord first = completedRecord(8L, 25);
+        StudyRecord second = completedRecord(8L, 20);
+        StudyRecord previousDay = completedRecord(8L, 60);
+        previousDay.setStudyDate(LocalDate.now().minusDays(1));
+        when(recordMapper.selectList(any(Wrapper.class))).thenReturn(List.of(first, second, previousDay));
+
+        PlanResponse response = planService.list(1L, 1, 10, null, null).records().get(0);
+
+        assertThat(response.completedMinutes()).isEqualTo(105);
+        assertThat(response.todayCompletedMinutes()).isEqualTo(45);
+        assertThat(response.progressPercent()).isEqualTo(75);
+    }
+
     private PlanRequest validRequest() {
-        return new PlanRequest("数学强化", "数学", 60,
-                LocalDate.of(2026, 8, 1), LocalDate.of(2026, 9, 1), "备注");
+        return new PlanRequest("数学强化", "数学", 60, "备注");
+    }
+
+    private StudyRecord completedRecord(Long planId, int minutes) {
+        StudyRecord record = new StudyRecord();
+        record.setPlanId(planId);
+        record.setStatus("COMPLETED");
+        record.setDurationMinutes(minutes);
+        record.setStudyDate(LocalDate.now());
+        return record;
     }
 }

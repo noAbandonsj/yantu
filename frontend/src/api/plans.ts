@@ -6,18 +6,17 @@ export interface Plan {
   title: string
   subject: string
   dailyTargetMinutes: number
-  startDate: string
-  targetDate: string
   status: string
   remark?: string
+  completedMinutes: number
+  todayCompletedMinutes: number
+  progressPercent: number
 }
 
 export interface PlanRequest {
   title: string
   subject: string
   dailyTargetMinutes: number
-  startDate: string
-  targetDate: string
   remark?: string
 }
 

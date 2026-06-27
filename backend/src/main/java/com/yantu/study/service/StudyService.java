@@ -2,6 +2,8 @@ package com.yantu.study.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.yantu.common.exception.BusinessException;
+import com.yantu.plan.entity.StudyPlan;
+import com.yantu.plan.mapper.StudyPlanMapper;
 import com.yantu.study.dto.CheckinRequest;
 import com.yantu.study.dto.ManualRecordRequest;
 import com.yantu.study.dto.TimerRecordRequest;
@@ -27,10 +29,12 @@ import java.util.Map;
 public class StudyService {
     private final StudyRecordMapper recordMapper;
     private final CheckinMapper checkinMapper;
+    private final StudyPlanMapper planMapper;
 
-    public StudyService(StudyRecordMapper recordMapper, CheckinMapper checkinMapper) {
+    public StudyService(StudyRecordMapper recordMapper, CheckinMapper checkinMapper, StudyPlanMapper planMapper) {
         this.recordMapper = recordMapper;
         this.checkinMapper = checkinMapper;
+        this.planMapper = planMapper;
     }
 
     public StudyRecordResponse running(Long userId) {
@@ -52,11 +56,12 @@ public class StudyService {
         if (findRunning(userId) != null) {
             throw new BusinessException(HttpStatus.CONFLICT, "已有运行中的番茄钟");
         }
+        StudyPlan plan = validateLinkedPlan(userId, request.planId());
         LocalDateTime now = LocalDateTime.now();
         StudyRecord record = new StudyRecord();
         record.setUserId(userId);
         record.setPlanId(request.planId());
-        record.setSubject(request.subject());
+        record.setSubject(plan == null ? request.subject() : plan.getSubject());
         record.setRecordType("POMODORO");
         record.setStatus("RUNNING");
         record.setPlannedMinutes(request.plannedMinutes());
@@ -95,10 +100,11 @@ public class StudyService {
         if (request.studyDate().isAfter(LocalDate.now())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "学习日期不能晚于今天");
         }
+        StudyPlan plan = validateLinkedPlan(userId, request.planId());
         StudyRecord record = new StudyRecord();
         record.setUserId(userId);
         record.setPlanId(request.planId());
-        record.setSubject(request.subject());
+        record.setSubject(plan == null ? request.subject() : plan.getSubject());
         record.setRecordType("MANUAL");
         record.setStatus("COMPLETED");
         record.setStartTime(request.studyDate().atStartOfDay());
@@ -173,6 +179,22 @@ public class StudyService {
         return recordMapper.selectOne(new LambdaQueryWrapper<StudyRecord>()
                 .eq(StudyRecord::getUserId, userId)
                 .eq(StudyRecord::getStatus, "RUNNING"));
+    }
+
+    private StudyPlan validateLinkedPlan(Long userId, Long planId) {
+        if (planId == null) {
+            return null;
+        }
+        StudyPlan plan = planMapper.selectOne(new LambdaQueryWrapper<StudyPlan>()
+                .eq(StudyPlan::getId, planId)
+                .eq(StudyPlan::getUserId, userId));
+        if (plan == null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "计划不存在");
+        }
+        if (!"ACTIVE".equals(plan.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "只能关联进行中的计划");
+        }
+        return plan;
     }
 
     private StudyRecord requireRunning(Long userId, Long recordId) {
