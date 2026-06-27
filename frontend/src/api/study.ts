@@ -7,6 +7,7 @@ import { http, unwrap, type ApiResponse, type PageResponse } from './http'
 //   POST /api/study-records/timer/cancel
 //   POST /api/study-records/manual
 //   POST /api/checkins
+//   PUT  /api/checkins/{id}/remark
 //   GET  /api/checkins/recent
 
 export interface StudyRecord {
@@ -71,6 +72,10 @@ export function manualRecord(data: ManualRecordRequest) {
 
 export function checkin(data: CheckinRequest) {
   return unwrap<void>(http.post<unknown, ApiResponse<void>>('/checkins', data))
+}
+
+export function updateCheckinRemark(id: number, data: CheckinRequest) {
+  return unwrap<void>(http.put<unknown, ApiResponse<void>>(`/checkins/${id}/remark`, data))
 }
 
 export function recentCheckins(days = 30) {

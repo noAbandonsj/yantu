@@ -99,4 +99,29 @@ class StudyServiceTest {
 
         assertThat(studyService.recentCheckins(1L, 30)).isEmpty();
     }
+
+    @Test
+    void updateCheckinRemarkUpdatesOnlyCurrentUsersRow() {
+        Checkin checkin = new Checkin();
+        checkin.setId(7L);
+        checkin.setUserId(1L);
+        checkin.setRemark("旧备注");
+        when(checkinMapper.selectOne(any(Wrapper.class))).thenReturn(checkin);
+
+        studyService.updateCheckinRemark(1L, 7L, new CheckinRequest("新的复盘"));
+
+        assertThat(checkin.getRemark()).isEqualTo("新的复盘");
+        verify(checkinMapper).updateById(checkin);
+    }
+
+    @Test
+    void updateCheckinRemarkReturnsNotFoundWhenRowDoesNotBelongToUser() {
+        when(checkinMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+
+        assertThatThrownBy(() -> studyService.updateCheckinRemark(1L, 99L, new CheckinRequest("越权修改")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("打卡记录不存在");
+
+        verify(checkinMapper, never()).updateById(any(Checkin.class));
+    }
 }

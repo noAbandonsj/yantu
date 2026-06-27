@@ -160,6 +160,7 @@ onMounted(load)
   margin-bottom: 20px;
 }
 .hero-card {
+  box-sizing: border-box;
   background: var(--surface);
   border: 1px solid var(--line);
   border-left: 3px solid var(--cinnabar);
@@ -232,6 +233,7 @@ onMounted(load)
 }
 
 .streak-card {
+  box-sizing: border-box;
   background: var(--cinnabar-soft);
   border: 1px solid var(--cinnabar-soft);
   border-radius: var(--radius-lg);

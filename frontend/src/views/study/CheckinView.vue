@@ -23,21 +23,47 @@
       <el-table-column prop="studyMinutes" label="学习时长" width="120">
         <template #default="{ row }">{{ row.studyMinutes }} 分钟</template>
       </el-table-column>
-      <el-table-column prop="remark" label="备注" />
+      <el-table-column prop="remark" label="备注" min-width="220">
+        <template #default="{ row }">
+          <div class="remark-cell">
+            <span class="remark-text">{{ row.remark || '无备注' }}</span>
+            <el-button size="small" text type="primary" @click="openRemarkDialog(row)">编辑</el-button>
+          </div>
+        </template>
+      </el-table-column>
     </el-table>
   </el-card>
+
+  <el-dialog v-model="remarkDialogVisible" title="编辑打卡备注" width="420px">
+    <el-input
+      v-model="remarkForm"
+      type="textarea"
+      maxlength="200"
+      show-word-limit
+      :rows="4"
+      placeholder="记录今天的学习心得"
+    />
+    <template #footer>
+      <el-button @click="remarkDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="savingRemark" @click="saveRemark">保存</el-button>
+    </template>
+  </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { checkin, recentCheckins, type CheckinRecord } from '../../api/study'
+import { checkin, recentCheckins, updateCheckinRemark, type CheckinRecord } from '../../api/study'
 import PageHeader from '../../components/PageHeader.vue'
 
 const remark = ref('')
 const loading = ref(false)
 const records = ref<CheckinRecord[]>([])
+const remarkDialogVisible = ref(false)
+const remarkForm = ref('')
+const editingRecordId = ref<number | null>(null)
+const savingRemark = ref(false)
 
 const today = new Date().toISOString().slice(0, 10)
 const todayChecked = computed(() => records.value.some((r) => r.checkinDate === today))
@@ -66,10 +92,43 @@ async function doCheckin() {
   }
 }
 
+function openRemarkDialog(row: CheckinRecord) {
+  editingRecordId.value = row.id
+  remarkForm.value = row.remark || ''
+  remarkDialogVisible.value = true
+}
+
+async function saveRemark() {
+  if (editingRecordId.value == null) return
+  savingRemark.value = true
+  try {
+    await updateCheckinRemark(editingRecordId.value, { remark: remarkForm.value || undefined })
+    ElMessage.success('备注已更新')
+    remarkDialogVisible.value = false
+    await load()
+  } catch (err: unknown) {
+    const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || '保存备注失败'
+    ElMessage.error(message)
+  } finally {
+    savingRemark.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
 <style scoped>
 .page { max-width: 900px; }
 .alert { margin-bottom: 16px; }
+.remark-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.remark-text {
+  min-width: 0;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
 </style>

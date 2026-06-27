@@ -12,7 +12,9 @@ import com.yantu.study.vo.StudyRecordResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,6 +63,14 @@ public class StudyController {
     public ApiResponse<Void> checkin(@AuthenticationPrincipal LoginUser user,
                                      @Valid @RequestBody CheckinRequest request) {
         studyService.checkin(user.id(), request);
+        return ApiResponse.success(null);
+    }
+
+    @PutMapping("/api/checkins/{id}/remark")
+    public ApiResponse<Void> updateCheckinRemark(@AuthenticationPrincipal LoginUser user,
+                                                 @PathVariable Long id,
+                                                 @Valid @RequestBody CheckinRequest request) {
+        studyService.updateCheckinRemark(user.id(), id, request);
         return ApiResponse.success(null);
     }
 

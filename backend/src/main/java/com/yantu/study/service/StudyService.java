@@ -127,6 +127,18 @@ public class StudyService {
         checkinMapper.insert(checkin);
     }
 
+    @Transactional
+    public void updateCheckinRemark(Long userId, Long checkinId, CheckinRequest request) {
+        Checkin checkin = checkinMapper.selectOne(new LambdaQueryWrapper<Checkin>()
+                .eq(Checkin::getId, checkinId)
+                .eq(Checkin::getUserId, userId));
+        if (checkin == null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "打卡记录不存在");
+        }
+        checkin.setRemark(request.remark());
+        checkinMapper.updateById(checkin);
+    }
+
     /**
      * Recent checkins for the user over the last {@code days} days (today inclusive),
      * newest first. Each row carries the day's total completed study minutes so the

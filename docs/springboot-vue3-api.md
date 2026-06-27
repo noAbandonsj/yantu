@@ -37,6 +37,8 @@ Authorization: Bearer <accessToken>
 - `POST /api/study-records/timer/cancel`
 - `POST /api/study-records/manual`
 - `POST /api/checkins`
+- `PUT /api/checkins/{id}/remark`
+- `GET /api/checkins/recent`
 - `GET /api/wrong-questions`
 - `POST /api/wrong-questions`
 - `PUT /api/wrong-questions/{id}`
@@ -60,6 +62,36 @@ Authorization: Bearer <accessToken>
 
 > 上述清单反映后端已落地接口。前端 Vue 3 工程（`frontend/`）按此契约对接，未实现的
 > 后端接口前端会以约定的请求/响应结构先行编码，待后端补齐后自动连通。
+
+## 每日打卡
+
+### POST /api/checkins
+
+按服务器日期创建当前登录用户的今日打卡。每天只能打卡一次。
+
+请求体：
+
+```json
+{
+  "remark": "今天完成英语阅读复盘"
+}
+```
+
+`remark` 可为空，最长 200 字。重复打卡返回 409。
+
+### PUT /api/checkins/{id}/remark
+
+更新当前登录用户某条打卡记录的备注。只能更新自己的打卡记录。
+
+请求体：
+
+```json
+{
+  "remark": "补充今日复盘"
+}
+```
+
+`remark` 可为空，最长 200 字；记录不存在或不属于当前用户返回 404。
 
 ## 系统设置
 
