@@ -34,9 +34,9 @@
     </el-table>
   </el-card>
 
-  <el-dialog v-model="remarkDialogVisible" title="编辑打卡备注" width="420px">
+  <el-dialog v-model="remarkDialog.visible" title="编辑打卡备注" width="420px" @close="remarkDialog = { visible: false, recordId: null, text: '' }">
     <el-input
-      v-model="remarkForm"
+      v-model="remarkDialog.text"
       type="textarea"
       maxlength="200"
       show-word-limit
@@ -44,7 +44,7 @@
       placeholder="记录今天的学习心得"
     />
     <template #footer>
-      <el-button @click="remarkDialogVisible = false">取消</el-button>
+      <el-button @click="remarkDialog = { visible: false, recordId: null, text: '' }">取消</el-button>
       <el-button type="primary" :loading="savingRemark" @click="saveRemark">保存</el-button>
     </template>
   </el-dialog>
@@ -60,10 +60,8 @@ import PageHeader from '../../components/PageHeader.vue'
 const remark = ref('')
 const loading = ref(false)
 const records = ref<CheckinRecord[]>([])
-const remarkDialogVisible = ref(false)
-const remarkForm = ref('')
-const editingRecordId = ref<number | null>(null)
 const savingRemark = ref(false)
+const remarkDialog = ref({ visible: false, recordId: null as number | null, text: '' })
 
 const today = new Date().toISOString().slice(0, 10)
 const todayChecked = computed(() => records.value.some((r) => r.checkinDate === today))
@@ -93,19 +91,19 @@ async function doCheckin() {
 }
 
 function openRemarkDialog(row: CheckinRecord) {
-  editingRecordId.value = row.id
-  remarkForm.value = row.remark || ''
-  remarkDialogVisible.value = true
+  remarkDialog.value = { visible: true, recordId: row.id, text: row.remark || '' }
 }
 
 async function saveRemark() {
-  if (editingRecordId.value == null) return
+  const dialog = remarkDialog.value
+  if (dialog.recordId == null) return
   savingRemark.value = true
   try {
-    await updateCheckinRemark(editingRecordId.value, { remark: remarkForm.value || undefined })
+    await updateCheckinRemark(dialog.recordId, { remark: dialog.text || undefined })
+    const record = records.value.find((r) => r.id === dialog.recordId)
+    if (record) record.remark = dialog.text || null
     ElMessage.success('备注已更新')
-    remarkDialogVisible.value = false
-    await load()
+    remarkDialog.value = { visible: false, recordId: null, text: '' }
   } catch (err: unknown) {
     const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || '保存备注失败'
     ElMessage.error(message)
