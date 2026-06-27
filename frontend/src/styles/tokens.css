@@ -194,26 +194,26 @@
  * the surfaces; the plum does the work. Signature is the ink itself: warm
  * plum-brown 梅墨 instead of black, like 朱墨 on tinted paper. */
 [data-theme='sakura'] {
-  --paper: #f7f1f0;
-  --paper-2: #f1e8e6;
-  --surface: #fffdfc;
-  --surface-2: #f5ece9;
-  --surface-3: #eeddd8;
+  --paper: #faeef1;
+  --paper-2: #f3dde2;
+  --surface: #fff9fa;
+  --surface-2: #fae6ea;
+  --surface-3: #f3d6dd;
 
   /* Ink — warm plum-brown, the page's signature (not neutral black) */
   --ink: #3a2b2a;
   --ink-soft: #6b5553;
   --ink-faint: #9a8482;
-  --ink-ghost: #c2b0ad;
+  --ink-ghost: #cfb5bb;
 
-  --line: #e6d6d2;
-  --line-soft: #efe3df;
+  --line: #eed1d8;
+  --line-soft: #f4e2e6;
 
   /* Accent — 梅色 plum-rose, deep enough for AA text/buttons */
-  --cinnabar: #a83d52;
-  --cinnabar-deep: #8c2f42;
-  --cinnabar-soft: #f3e0e4;
-  --cinnabar-ink: #6e2433;
+  --cinnabar: #7a1a3c;
+  --cinnabar-deep: #4a0d22;
+  --cinnabar-soft: #fadde3;
+  --cinnabar-ink: #2e0716;
 
   /* Secondary — fresh spring green */
   --lamp: #6f8f6a;
@@ -267,33 +267,32 @@
 
   --el-border-color: var(--line);
   --el-border-color-light: var(--line-soft);
-  --el-border-color-lighter: var(--line-soft);
-  --el-border-color-extra-light: var(--line-soft);
 }
- * The cold register the warm ink/night pair leaves open: morning library,
- * 方眼草稿纸 and a blue gel pen. The signature is the faint grid on the page
- * ground (see base.css) and the cinnabar→blue shift that turns the seal into
- * a 蓝印 (a draft/copy stamp) — fitting for a study surface. */
+
+/* 「方眼」— grid: morning library, 方眼草稿纸 and a blue gel pen. The
+ * signature is the faint grid on the page ground (see base.css) and the
+ * cinnabar→blue shift that turns the seal into a 蓝印 (a draft/copy stamp)
+ * — fitting for a study surface. */
 [data-theme='grid'] {
-  --paper: #f3f5f7;
-  --paper-2: #eceff2;
-  --surface: #ffffff;
-  --surface-2: #eef2f6;
-  --surface-3: #e3e9ef;
+  --paper: #e6f0fa;
+  --paper-2: #d6e4f3;
+  --surface: #f4f9ff;
+  --surface-2: #dceaf6;
+  --surface-3: #c8d9ed;
 
   --ink: #1f2630;
   --ink-soft: #454f5d;
   --ink-faint: #717c8e;
-  --ink-ghost: #a7b0bd;
+  --ink-ghost: #9bb0c8;
 
-  --line: #d6dde4;
-  --line-soft: #e6ebf0;
+  --line: #bdd0e4;
+  --line-soft: #d2e0ee;
 
   /* Accent — ballpoint/gel-pen blue stands in for cinnabar */
-  --cinnabar: #2a648f;
-  --cinnabar-deep: #1f4d72;
-  --cinnabar-soft: #e3edf5;
-  --cinnabar-ink: #163e5e;
+  --cinnabar: #0e5285;
+  --cinnabar-deep: #082b4b;
+  --cinnabar-soft: #d6e6f5;
+  --cinnabar-ink: #04182e;
 
   /* Secondary — sage green, cooler than the banker's-lamp warm green */
   --lamp: #2f7d62;

@@ -127,14 +127,14 @@ function choose(id: ThemeName) {
   background: #16140f;
 }
 .theme-swatch--grid {
-  background: #f3f5f7;
+  background: #e6f0fa;
   background-image:
-    linear-gradient(to right, rgba(80, 110, 140, 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(80, 110, 140, 0.16) 1px, transparent 1px);
+    linear-gradient(to right, rgba(80, 110, 140, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(80, 110, 140, 0.18) 1px, transparent 1px);
   background-size: 11px 11px;
 }
 .theme-swatch--sakura {
-  background: #f7f1f0;
+  background: #faeef1;
 }
 .theme-swatch__bar {
   position: absolute;
@@ -148,10 +148,10 @@ function choose(id: ThemeName) {
   background: #d9543f;
 }
 .theme-swatch--grid .theme-swatch__bar {
-  background: #2a648f;
+  background: #0e5285;
 }
 .theme-swatch--sakura .theme-swatch__bar {
-  background: #a83d52;
+  background: #7a1a3c;
 }
 .theme-swatch__dot {
   position: absolute;
