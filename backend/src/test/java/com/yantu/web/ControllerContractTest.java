@@ -132,7 +132,7 @@ class ControllerContractTest {
     @Test
     void settingsUpdateAcceptsFrontendPayload() throws Exception {
         when(settingService.save(eq(2L), any(SystemSettingRequest.class)))
-                .thenReturn(new SystemSettingResponse(List.of("数学", "英语"), "英语", "rain", true, 45, "night"));
+                .thenReturn(new SystemSettingResponse(List.of("数学", "英语"), "英语", "piano_spirited_away", true, 45, "night"));
 
         mockMvc.perform(put("/api/settings")
                         .contentType("application/json")
@@ -140,14 +140,14 @@ class ControllerContractTest {
                                 {
                                   "subjects": ["数学", "英语"],
                                   "defaultSubject": "英语",
-                                  "musicId": "rain",
+                                  "musicId": "piano_spirited_away",
                                   "musicEnabled": true,
                                   "defaultPomodoroMinutes": 45,
                                   "theme": "night"
                                 }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.musicId").value("rain"))
+                .andExpect(jsonPath("$.data.musicId").value("piano_spirited_away"))
                 .andExpect(jsonPath("$.data.theme").value("night"));
 
         verify(settingService).save(eq(2L), argThat(req -> req.subjects().contains("英语")

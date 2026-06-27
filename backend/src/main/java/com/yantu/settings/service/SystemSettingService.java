@@ -120,8 +120,10 @@ public class SystemSettingService {
         String defaultSubject = StringUtils.hasText(setting.getDefaultSubject())
                 ? setting.getDefaultSubject()
                 : subjects.get(0);
-        return new SystemSettingResponse(subjects, defaultSubject, setting.getMusicId(),
-                setting.getMusicEnabled(), setting.getDefaultPomodoroMinutes(), setting.getTheme());
+        String musicId = MUSIC_IDS.contains(setting.getMusicId()) ? setting.getMusicId() : "none";
+        boolean musicEnabled = !"none".equals(musicId) && Boolean.TRUE.equals(setting.getMusicEnabled());
+        return new SystemSettingResponse(subjects, defaultSubject, musicId,
+                musicEnabled, setting.getDefaultPomodoroMinutes(), setting.getTheme());
     }
 
     private String writeSubjects(List<String> subjects) {

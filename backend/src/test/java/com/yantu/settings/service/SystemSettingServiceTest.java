@@ -56,7 +56,7 @@ class SystemSettingServiceTest {
         SystemSettingRequest request = new SystemSettingRequest(
                 List.of(" 数学 ", "英语", "数学"),
                 "数学",
-                "rain",
+                "piano_spirited_away",
                 true,
                 45,
                 "night"
@@ -71,10 +71,27 @@ class SystemSettingServiceTest {
         assertThat(saved.getSubjectsJson()).isEqualTo("[\"数学\",\"英语\"]");
         assertThat(response.subjects()).containsExactly("数学", "英语");
         assertThat(response.defaultSubject()).isEqualTo("数学");
-        assertThat(response.musicId()).isEqualTo("rain");
+        assertThat(response.musicId()).isEqualTo("piano_spirited_away");
         assertThat(response.musicEnabled()).isTrue();
         assertThat(response.defaultPomodoroMinutes()).isEqualTo(45);
         assertThat(response.theme()).isEqualTo("night");
+    }
+
+    @Test
+    void normalizesUnsupportedStoredMusicToNone() {
+        SystemSetting setting = new SystemSetting();
+        setting.setSubjectsJson("[\"数学\"]");
+        setting.setDefaultSubject("数学");
+        setting.setMusicId("rain");
+        setting.setMusicEnabled(true);
+        setting.setDefaultPomodoroMinutes(25);
+        setting.setTheme("ink");
+        when(settingMapper.selectOne(any(Wrapper.class))).thenReturn(setting);
+
+        SystemSettingResponse response = service.get(7L);
+
+        assertThat(response.musicId()).isEqualTo("none");
+        assertThat(response.musicEnabled()).isFalse();
     }
 
     @Test
