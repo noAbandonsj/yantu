@@ -40,14 +40,17 @@
 - 主题系统：`ink`（默认）/ `night` / `grid` / `sakura` 四套，新增主题只需在 `frontend/src/styles/tokens.css` 加 `[data-theme='x']` 块、在 `frontend/src/stores/theme.ts` 的 `themes` 数组加一项并把 id 加入 `ThemeName` 联合类型。
 - 资料 / 错题图片支持图片内联（base64 data URI）的离线导出。
 - 管理后台用户与资料审核、用户启停。
+- 打卡备注编辑（后端 `PUT /api/checkins/{id}/remark` + 前端弹窗编辑）。
+- 系统设置页面（科目/音乐/学习偏好/外观主题）。
+- 全局 `box-sizing: border-box`（`base.css`）。
 
 **最近 5 次提交：**
 
-- `fix(checkin)`: 锁定「同日不能重复打卡」契约并统一 `todayChecked` 标志位
-- `chore`: 删除原 JSP/Java 单体源码，完成 Spring Boot + Vue 3 迁移
-- `fix`: 资料上传校验误报「请选择文件」
-- `feat`: 仪表盘改名首页 / 打卡多次 / 错题图片查看 / md 上传 / 错题导出 HTML
-- `feat`: 新增 `grid` 和 `sakura` 主题
+- `feat(checkin)`: 支持编辑打卡备注
+- `feat(music)`: 替换内置曲目，移除预设三首并新增千与千寻钢琴版
+- `fix(wrong)`: emit RFC 5987 export filename
+- `docs(settings)`: document system settings
+- `feat(settings)`: use subject preferences
 
 ## 已知未完成
 
@@ -101,6 +104,135 @@
 的 `--el-*` 变量也映射到同一套令牌，切换主题无需改组件。运行时切换由
 `frontend/src/stores/theme.ts`（Pinia store）管理，当前主题持久化到
 `localStorage.yantu-theme`，并在 `<html data-theme="...">` 上挂载主题名。
+
+## 项目架构
+
+### 总体数据流
+
+```text
+浏览器 Vue 3（Vite :5173）
+  │  Axios, /api/...
+  ▼
+Spring Boot（:8081）
+  │  Controller → Service → Mapper
+  ▼
+MySQL 8.x（yantu_assistant_v2）
+```
+
+- 开发时 Vite 代理 `/api` 到 `http://localhost:8081`。
+- 生产时 Nginx 反向代理，前端 `dist/` 作为静态资源，`/api` 转发到后端 JAR。
+- 认证：JWT，前端存 `localStorage.accessToken`，请求头 `Authorization: Bearer <token>`。
+
+### 后端目录（按业务模块垂直切分）
+
+```text
+com.yantu
+├─ common/              # 全局基础设施
+│  ├─ api/              # ApiResponse、PageResponse
+│  └─ exception/        # BusinessException、GlobalExceptionHandler
+├─ config/              # Security、CORS、MyBatis-Plus 分页插件
+├─ security/            # JWT 生成/校验、LoginUser、AuthController
+├─ user/                # 用户模块（个人资料、密码修改）
+├─ plan/                # 学习计划
+├─ study/               # 番茄钟、学习记录、每日打卡
+├─ wrong/               # 错题本（含 HTML 导出）
+├─ resource/            # 资料中心（上传/下载/审核）
+├─ statistics/          # 学习统计
+├─ settings/            # 系统设置（科目/音乐/偏好/主题）
+└─ admin/               # 管理后台（用户管理/资料审核）
+   └─ controller/       # 管理员专用接口
+```
+
+每个业务模块内部统一分层：
+
+```text
+模块/
+├─ controller/   @RestController，只处理 HTTP 参数、调用 service、返回 ApiResponse
+├─ service/      @Service + @Transactional，业务规则、权限校验、状态变更
+├─ mapper/       MyBatis-Plus BaseMapper，DAO 层
+├─ entity/       @TableName 数据库实体
+├─ dto/          请求参数（record，Jakarta Validation 校验）
+└─ vo/           响应视图（record，仅返回给前端）
+```
+
+**分层规则：**
+- Controller 不写业务逻辑；Service 不处理 HTTP；Mapper 只执行 SQL。
+- 所有"本人数据"查询在 Service 层通过 `userId` 过滤，不信任客户端传入的 `userId`。
+- `@AuthenticationPrincipal LoginUser user` 从 JWT 解析当前用户，Controller 取 `user.id()` 传给 Service。
+- 新增模块：按上表创建子包，Controller 路径统一 `/api/模块名`。
+
+### 前端目录（按职责分层）
+
+```text
+frontend/src/
+├─ api/              # Axios 接口封装，一个文件对应一组后端接口
+│  ├─ http.ts        # Axios 实例、拦截器、unwrap 封装
+│  ├─ auth.ts        # 登录/注册/个人资料
+│  ├─ study.ts       # 番茄钟/学习记录/打卡
+│  ├─ plan.ts        # 学习计划
+│  ├─ wrong.ts       # 错题本
+│  ├─ resource.ts    # 资料中心
+│  ├─ statistics.ts  # 学习统计
+│  ├─ settings.ts    # 系统设置
+│  └─ admin.ts       # 管理后台
+├─ stores/           # Pinia 状态管理（auth、settings、theme、pomodoro）
+├─ composables/      # 可组合函数（useBackgroundMusic、usePomodoro、useTimeFormat）
+├─ router/           # Vue Router 路由配置 + 导航守卫
+├─ components/       # 跨页面复用的通用组件
+├─ layouts/          # 页面布局（MainLayout.vue）
+├─ views/            # 业务页面，按功能分子目录
+│  ├─ auth/          # 登录/注册
+│  ├─ dashboard/     # 学习概览首页
+│  ├─ plan/          # 学习计划
+│  ├─ study/         # 番茄钟 + 每日打卡
+│  ├─ wrong/         # 错题本
+│  ├─ resource/      # 资料中心
+│  ├─ statistics/    # 学习统计
+│  ├─ settings/      # 系统设置
+│  ├─ profile/       # 个人资料
+│  └─ admin/         # 管理后台
+└─ styles/           # CSS 令牌（tokens.css）+ 基础层（base.css）
+```
+
+**前端数据流：**
+```text
+View（.vue）
+  │  import { useXxxStore } from '@/stores/xxx'
+  │  import { apiFunction } from '@/api/xxx'
+  ▼
+Pinia Store（状态 + API 调用）
+  │  await apiFunction(payload)
+  ▼
+Axios（/api/...）
+  │  JWT 拦截器自动注入 Authorization
+  ▼
+后端 REST API
+```
+
+**约定：**
+- API 函数在 `api/` 中定义，视图不直接调用 Axios。
+- 跨页面共享的状态（用户、设置、主题）用 Pinia store。
+- 页面局部状态用 `ref`/`reactive`。
+- 可复用的副作用逻辑封装为 composable（`composables/`）。
+- 新增页面：在 `views/` 对应目录创建 `.vue`，在 `router/` 注册路由，API 函数放 `api/`。
+
+### 新增功能的标准路径
+
+以后端 + 前端新增一个"每日一句"功能为例：
+
+1. **数据库**：如需新表，在 `schema.sql` 加 DDL。
+2. **后端 entity** → **dto** → **mapper** → **service** → **controller** → **vo**：
+   - Entity 映射表结构
+   - DTO（record）定义请求体 + Jakarta Validation
+   - Mapper 继承 `BaseMapper<Entity>`
+   - Service 注入 Mapper，写业务逻辑 + `@Transactional`
+   - Controller 注入 Service，定义 `@XxxMapping`，调用 `ApiResponse.success(data)`
+   - VO（record）定义响应结构
+3. **前端 api/**：在对应文件（或新建）加函数，调用 `http.get/post/put/delete`。
+4. **前端 views/**：创建页面 `.vue`。
+5. **前端 router/**：注册路由，页面级组件用 `() => import(...)` 懒加载。
+6. **前端 stores/**（可选）：如需跨页面共享状态，新建 Pinia store。
+7. **更新文档**：接口变更同步 `docs/springboot-vue3-api.md`。
 
 ## 已实现约定
 
@@ -180,7 +312,8 @@ npm run build              # 类型检查 + 生产构建
 - 计划完成率按已过计划天数 × 每日目标分钟数计算目标值，实际值只统计该计划 `status='COMPLETED'` 的分钟数，完成率上限 100%。
 - 统计接口必须后端补齐无记录日期（前端不自行推断日期）。
 - 上传文件存到 `upload.root`（默认 `D:/Java/code/project/yantu/uploads`），按 `wrong-images/yyyy/MM/{uuid}.{ext}` 或 `resources/yyyy/MM/{uuid}.{ext}` 组织，数据库只存相对路径。
-- 系统设置按 `system_setting.user_id` 与当前 JWT 用户绑定；前端不传 `userId`。科目列表至少一项，默认科目必须属于科目列表；音乐只允许 `none/rain/lofi/library`；主题只允许 `ink/night/grid/sakura`。
+- 系统设置按 `system_setting.user_id` 与当前 JWT 用户绑定；前端不传 `userId`。科目列表至少一项，默认科目必须属于科目列表。音乐只允许内置曲目（见 `MUSIC_IDS` 白名单）；主题只允许 `ink/night/grid/sakura`。
+- 新增内置音乐：① 放 `.ogg/.wav` 到 `frontend/public/audio/`；② `api/settings.ts` 的 `MusicId` 类型和 `musicOptions` 数组加一项；③ `composables/useBackgroundMusic.ts` 的 `audioPaths` 加映射；④ `SystemSettingService.java` 的 `MUSIC_IDS` 加一项；⑤ `schema.sql` 的 CHECK 约束同步更新。
 
 ## 历史归档（仅供参考，不要照做）
 

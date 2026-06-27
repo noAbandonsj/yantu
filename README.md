@@ -140,7 +140,7 @@ mysqladmin ping -u root -p  # 需要 MySQL 8.0+ 运行中
 mysql -u root -p -e "USE yantu_assistant_v2; SHOW TABLES;"
 ```
 
-预期输出 6 张表：`checkin`、`resource`、`study_plan`、`study_record`、`sys_user`、`wrong_question`。
+预期输出 7 张表：`checkin`、`resource`、`study_plan`、`study_record`、`sys_user`、`system_setting`、`wrong_question`。
 
 确保端口 8081 和 5173 未被占用：
 

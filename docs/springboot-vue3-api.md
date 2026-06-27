@@ -122,7 +122,7 @@ Authorization: Bearer <accessToken>
 {
   "subjects": ["数学", "英语", "政治", "专业课"],
   "defaultSubject": "数学",
-  "musicId": "rain",
+  "musicId": "piano_spirited_away",
   "musicEnabled": true,
   "defaultPomodoroMinutes": 45,
   "theme": "night"
@@ -130,5 +130,5 @@ Authorization: Bearer <accessToken>
 ```
 
 校验规则：`subjects` 至少 1 项；单个科目最长 30；`defaultSubject` 必须在 `subjects`
-中；`musicId` 为 `none/rain/lofi/library`；`theme` 为 `ink/night/grid/sakura`；
+中；`musicId` 为 `none/piano_spirited_away`；`theme` 为 `ink/night/grid/sakura`；
 `defaultPomodoroMinutes` 为 1-180。
