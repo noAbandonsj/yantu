@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研途助手项目介绍</title>
+  <style>
+    :root {
+      --bg: #f6f3ed;
+      --paper: #fffdf8;
+      --ink: #24211d;
+      --muted: #716a61;
+      --line: #ded6ca;
+      --accent: #a3332a;
+      --accent-soft: #f4dfd9;
+      --green: #2f6f55;
+      --green-soft: #dfeee8;
+      --blue: #2f5c88;
+      --blue-soft: #dce7f3;
+      --gold: #8a651e;
+      --gold-soft: #f0e4c8;
+      --shadow: 0 18px 42px rgba(49, 42, 34, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(163, 51, 42, 0.04) 1px, transparent 1px),
+        linear-gradient(rgba(163, 51, 42, 0.035) 1px, transparent 1px),
+        var(--bg);
+      background-size: 28px 28px;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      line-height: 1.75;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px 56px;
+    }
+
+    .hero {
+      min-height: 520px;
+      display: grid;
+      align-items: end;
+      padding: 72px 0 42px;
+      position: relative;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 28px 0 24px;
+      border: 1px solid rgba(163, 51, 42, 0.16);
+      background:
+        linear-gradient(135deg, rgba(255, 253, 248, 0.92), rgba(255, 253, 248, 0.72)),
+        radial-gradient(circle at 84% 18%, rgba(47, 92, 136, 0.14), transparent 28%),
+        radial-gradient(circle at 18% 28%, rgba(163, 51, 42, 0.10), transparent 30%);
+      box-shadow: var(--shadow);
+      z-index: -1;
+    }
+
+    .hero-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+      gap: 34px;
+      padding: 0 36px;
+      align-items: end;
+    }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      font-size: 52px;
+      font-weight: 800;
+    }
+
+    h2 {
+      font-size: 30px;
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+
+    .lead {
+      max-width: 760px;
+      margin: 22px 0 0;
+      color: #433d36;
+      font-size: 18px;
+    }
+
+    .hero-meta {
+      display: grid;
+      gap: 12px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 248, 0.9);
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: 86px 1fr;
+      gap: 10px;
+      align-items: start;
+      font-size: 14px;
+    }
+
+    .meta-row strong {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .quick-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: -8px 0 36px;
+    }
+
+    .stat,
+    .panel,
+    .feature,
+    .module,
+    .timeline-item {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      box-shadow: 0 10px 24px rgba(49, 42, 34, 0.07);
+    }
+
+    .stat {
+      padding: 18px;
+      min-height: 126px;
+    }
+
+    .stat .num {
+      display: block;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .stat .label {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .toc {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 248, 0.94);
+    }
+
+    .toc-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .toc a {
+      display: block;
+      padding: 7px 0;
+      color: var(--ink);
+      font-size: 14px;
+      border-top: 1px solid rgba(222, 214, 202, 0.55);
+    }
+
+    section {
+      margin: 0 0 28px;
+      padding: 30px;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 248, 0.94);
+    }
+
+    section > p {
+      margin: 0 0 14px;
+      color: #443f38;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .feature,
+    .module,
+    .timeline-item {
+      padding: 18px;
+    }
+
+    .feature p,
+    .module p,
+    .timeline-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 3px 10px;
+      border: 1px solid rgba(163, 51, 42, 0.2);
+      background: var(--accent-soft);
+      color: #7d2721;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .arch {
+      display: grid;
+      grid-template-columns: 1fr 48px 1fr 48px 1fr;
+      gap: 10px;
+      align-items: stretch;
+      margin: 18px 0;
+    }
+
+    .arch-node {
+      min-height: 150px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: #fffaf0;
+      display: grid;
+      align-content: center;
+    }
+
+    .arch-node:nth-child(3) {
+      background: var(--blue-soft);
+    }
+
+    .arch-node:nth-child(5) {
+      background: var(--green-soft);
+    }
+
+    .arch-arrow {
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .arch-node strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .arch-node span {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 0;
+      font-size: 14px;
+      background: var(--paper);
+    }
+
+    th,
+    td {
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1e8db;
+      color: #4a3c2a;
+      font-weight: 800;
+    }
+
+    code,
+    pre {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    code {
+      padding: 2px 6px;
+      background: #f0e7db;
+      color: #65332d;
+    }
+
+    pre {
+      margin: 16px 0 0;
+      padding: 18px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      background: #2b2824;
+      color: #fff7ec;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .callout {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-left: 5px solid var(--accent);
+      background: var(--accent-soft);
+      color: #51302c;
+    }
+
+    .callout.green {
+      border-left-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .callout.gold {
+      border-left-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .timeline-item strong {
+      color: var(--accent);
+    }
+
+    footer {
+      padding: 24px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .hero-inner,
+      .layout,
+      .quick-stats,
+      .grid,
+      .grid.two {
+        grid-template-columns: 1fr;
+      }
+
+      .toc {
+        position: static;
+      }
+
+      .arch {
+        grid-template-columns: 1fr;
+      }
+
+      .arch-arrow {
+        transform: rotate(90deg);
+        min-height: 28px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        padding: 0 14px 40px;
+      }
+
+      .hero {
+        min-height: auto;
+        padding: 44px 0 28px;
+      }
+
+      .hero-inner,
+      section {
+        padding: 22px;
+      }
+
+      h1 {
+        font-size: 38px;
+      }
+
+      h2 {
+        font-size: 24px;
+      }
+
+      .timeline-item,
+      .meta-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .page {
+        max-width: none;
+      }
+
+      .toc {
+        display: none;
+      }
+
+      .layout,
+      .hero-inner,
+      .grid,
+      .grid.two,
+      .quick-stats {
+        grid-template-columns: 1fr;
+      }
+
+      section,
+      .hero::before,
+      .stat,
+      .feature,
+      .module,
+      .timeline-item {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero" id="top">
+      <div class="hero-inner">
+        <div>
+          <p class="eyebrow">Spring Boot 3 + Vue 3 前后端分离项目</p>
+          <h1>研途助手</h1>
+          <p class="lead">
+            研途助手是一套面向大学生考研场景的学习管理平台，将学习计划、番茄钟、每日打卡、错题复盘、资料中心、学习统计和管理后台整合到同一个浏览器工作台中。项目重点不是堆叠复杂基础设施，而是用清晰的单体后端、模块化前端和稳定的数据契约完成一套可运行、可演示、可继续迭代的中小型 Web 系统。
+          </p>
+        </div>
+        <aside class="hero-meta" aria-label="项目概况">
+          <div class="meta-row"><strong>项目名称</strong><span>研途助手，大学生考研学习管理平台</span></div>
+          <div class="meta-row"><strong>当前版本</strong><span>后端 <code>2.0.0</code>，前端 <code>2.0.0</code></span></div>
+          <div class="meta-row"><strong>架构模式</strong><span>Vue 3 前端 + Spring Boot REST 后端 + MySQL 8.x</span></div>
+          <div class="meta-row"><strong>默认端口</strong><span>前端 <code>5173</code>，后端 <code>8081</code></span></div>
+          <div class="meta-row"><strong>资料来源</strong><span><code>README.md</code>、<code>AGENTS.md</code>、API 文档、部署文档、需求与技术设计说明书</span></div>
+        </aside>
+      </div>
+    </header>
+
+    <div class="quick-stats" aria-label="关键指标">
+      <div class="stat"><span class="num">11</span><span class="label">后端 REST Controller，覆盖认证、用户、计划、学习、错题、资料、统计、设置、管理后台</span></div>
+      <div class="stat"><span class="num">7</span><span class="label">MySQL 核心业务表，统一使用 <code>yantu_assistant_v2</code> 数据库</span></div>
+      <div class="stat"><span class="num">10</span><span class="label">前端业务视图目录，按页面领域组织 Vue 组件</span></div>
+      <div class="stat"><span class="num">13</span><span class="label">后端测试文件，覆盖 API 响应、认证、业务服务、数据库脚本和 Controller 契约</span></div>
+    </div>
+
+    <div class="layout">
+      <nav class="toc" aria-label="目录">
+        <p class="toc-title">目录</p>
+        <a href="#position">项目定位</a>
+        <a href="#users">用户与权限</a>
+        <a href="#features">功能模块</a>
+        <a href="#architecture">系统架构</a>
+        <a href="#stack">技术选型</a>
+        <a href="#structure">项目结构</a>
+        <a href="#database">数据库设计</a>
+        <a href="#api">接口与数据流</a>
+        <a href="#frontend">前端实现</a>
+        <a href="#backend">后端实现</a>
+        <a href="#deployment">运行与部署</a>
+        <a href="#quality">质量与待办</a>
+      </nav>
+
+      <main>
+        <section id="position">
+          <h2>项目定位</h2>
+          <p>
+            研途助手服务于考研学生的日常学习管理。它把“计划制定、专注执行、每日打卡、错题沉淀、资料获取、学习复盘”串成闭环：学生先制定计划，再通过番茄钟或手工记录沉淀学习时长，系统按日期、科目和计划维度生成统计；错题本和资料中心则承载复习资料与薄弱点管理。
+          </p>
+          <p>
+            项目当前版本以课程设计和中小型 Web 项目交付为目标，采用前后端分离的单体架构。后端负责认证授权、业务规则、数据访问与文件存储；前端负责路由、状态管理、表单交互、图表展示和主题体验。系统不引入 JSP、Servlet 单体页面、React、jQuery、Session 认证、微服务或消息队列。
+          </p>
+          <div class="callout green">
+            核心价值：用一套结构清晰的 Spring Boot + Vue 3 工程，展示从用户登录到学习管理、从文件上传到后台审核、从 REST API 到前端图表的一整条完整 Web 应用链路。
+          </div>
+        </section>
+
+        <section id="users">
+          <h2>用户与权限</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>角色</th>
+                <th>主要能力</th>
+                <th>权限边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>学生</td>
+                <td>注册登录、维护个人资料、管理学习计划、使用番茄钟、每日打卡、维护错题、上传和下载资料、查看个人统计。</td>
+                <td>只能访问和修改本人数据；用户身份从 JWT 解析，不信任前端传入的 <code>userId</code>。</td>
+              </tr>
+              <tr>
+                <td>管理员</td>
+                <td>进入管理后台，查看平台概览，启用或禁用用户，审核、拒绝、下架学习资料。</td>
+                <td>管理员与学生共用 <code>sys_user</code> 表，通过 <code>role</code> 字段区分；后台路由和后端接口均需要角色校验。</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="features">
+          <h2>功能模块</h2>
+          <div class="grid">
+            <article class="feature">
+              <h3>用户与认证</h3>
+              <p>支持注册、登录、个人资料维护和密码修改。后端使用 Spring Security + JWT，前端把 token 存入 <code>localStorage.accessToken</code> 并由 Axios 拦截器自动附带。</p>
+              <div class="tag-row"><span class="tag">JWT</span><span class="tag">角色权限</span><span class="tag">401 拦截</span></div>
+            </article>
+            <article class="feature">
+              <h3>学习计划</h3>
+              <p>学生可以创建计划，填写科目、每日目标分钟数、开始日期、目标日期和备注，并在列表中按状态管理计划。</p>
+              <div class="tag-row"><span class="tag">ACTIVE</span><span class="tag">PAUSED</span><span class="tag">COMPLETED</span></div>
+            </article>
+            <article class="feature">
+              <h3>番茄钟与学习记录</h3>
+              <p>支持开始、完成、取消番茄钟，以及补录手工学习记录。完成记录会进入统计，取消记录不计入学习时长。</p>
+              <div class="tag-row"><span class="tag">POMODORO</span><span class="tag">MANUAL</span><span class="tag">RUNNING</span></div>
+            </article>
+            <article class="feature">
+              <h3>每日打卡</h3>
+              <p>按服务器日期生成每日打卡，同一用户同一天只能打卡一次。当前版本已支持编辑打卡备注。</p>
+              <div class="tag-row"><span class="tag">每日一次</span><span class="tag">备注编辑</span><span class="tag">近期记录</span></div>
+            </article>
+            <article class="feature">
+              <h3>错题本</h3>
+              <p>支持按科目、关键词、掌握状态维护错题，可上传图片并导出离线 HTML。导出图片使用 base64 data URI 内联，便于单文件打开。</p>
+              <div class="tag-row"><span class="tag">图片上传</span><span class="tag">掌握状态</span><span class="tag">HTML 导出</span></div>
+            </article>
+            <article class="feature">
+              <h3>资料中心</h3>
+              <p>学生和管理员可以上传学习资料，普通学生只能下载审核通过的资料；管理员负责审核、拒绝和下架。</p>
+              <div class="tag-row"><span class="tag">PENDING</span><span class="tag">APPROVED</span><span class="tag">OFFLINE</span></div>
+            </article>
+            <article class="feature">
+              <h3>学习统计</h3>
+              <p>后端按学习记录聚合今日概览、每日趋势、科目占比、打卡趋势和计划进度，前端使用 ECharts 展示。</p>
+              <div class="tag-row"><span class="tag">ECharts</span><span class="tag">按日补齐</span><span class="tag">计划进度</span></div>
+            </article>
+            <article class="feature">
+              <h3>系统设置</h3>
+              <p>用户可维护科目列表、默认科目、内置背景音乐、默认番茄钟时长和外观主题。设置按当前 JWT 用户绑定。</p>
+              <div class="tag-row"><span class="tag">科目偏好</span><span class="tag">背景音乐</span><span class="tag">主题系统</span></div>
+            </article>
+            <article class="feature">
+              <h3>管理后台</h3>
+              <p>提供用户管理、资料审核和后台概览。前端通过 <code>requiresAdmin</code> 路由元信息控制入口，后端接口也应保持角色约束。</p>
+              <div class="tag-row"><span class="tag">用户启停</span><span class="tag">资料审核</span><span class="tag">平台概览</span></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="architecture">
+          <h2>系统架构</h2>
+          <p>
+            系统采用浏览器、后端服务、数据库三层结构。本地开发时 Vue 由 Vite 启动在 <code>5173</code> 端口，所有 <code>/api</code> 请求代理到 Spring Boot 的 <code>8081</code> 端口；生产环境中前端构建产物由 Nginx 等静态服务器托管，并把 <code>/api</code> 反向代理到后端 JAR。
+          </p>
+          <div class="arch" aria-label="总体架构图">
+            <div class="arch-node">
+              <strong>浏览器前端</strong>
+              <span>Vue 3、Vite、Router、Pinia、Element Plus、ECharts。负责页面、状态、表单、图表和主题。</span>
+            </div>
+            <div class="arch-arrow">→</div>
+            <div class="arch-node">
+              <strong>Spring Boot 后端</strong>
+              <span>REST Controller → Service → Mapper。负责 JWT、业务规则、事务、权限和文件处理。</span>
+            </div>
+            <div class="arch-arrow">→</div>
+            <div class="arch-node">
+              <strong>MySQL + 本地文件</strong>
+              <span>业务数据存入 MySQL 8.x；上传文件存入 <code>uploads/</code>，数据库仅保存相对路径。</span>
+            </div>
+          </div>
+          <div class="callout">
+            认证流：登录成功后后端签发 <code>accessToken</code>；前端请求拦截器追加 <code>Authorization: Bearer &lt;token&gt;</code>；后端通过过滤器解析 JWT 得到当前用户；业务服务层统一用当前用户 ID 过滤本人数据。
+          </div>
+        </section>
+
+        <section id="stack">
+          <h2>技术选型</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>层次</th>
+                <th>技术</th>
+                <th>版本与用途</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>后端基础</td>
+                <td>JDK、Spring Boot、Maven</td>
+                <td>JDK 17；Spring Boot 3.3.2；Maven 打包产物为 <code>yantu-backend-2.0.0.jar</code>。</td>
+              </tr>
+              <tr>
+                <td>认证与安全</td>
+                <td>Spring Security、jjwt</td>
+                <td>JWT 版本 0.12.6；认证接口放行，其余 <code>/api/**</code> 默认需要登录。</td>
+              </tr>
+              <tr>
+                <td>数据访问</td>
+                <td>MyBatis-Plus、MySQL</td>
+                <td>MyBatis-Plus 3.5.7；MySQL 8.x，使用 <code>utf8mb4_0900_ai_ci</code> 排序规则。</td>
+              </tr>
+              <tr>
+                <td>前端基础</td>
+                <td>Vue、Vite、TypeScript</td>
+                <td>Vue 3.4、Vite 5、TypeScript 5；生产构建执行 <code>vue-tsc --noEmit && vite build</code>。</td>
+              </tr>
+              <tr>
+                <td>前端生态</td>
+                <td>Pinia、Vue Router、Element Plus、Axios、ECharts</td>
+                <td>Pinia 管理认证、设置、主题、番茄钟等状态；Router 控制页面；Element Plus 承载表单和后台组件；ECharts 展示统计图表。</td>
+              </tr>
+              <tr>
+                <td>文件与主题</td>
+                <td>本地上传目录、CSS 变量主题</td>
+                <td>上传根目录默认 <code>D:/Java/code/project/yantu/uploads</code>；前端主题由 <code>tokens.css</code> 设计令牌驱动。</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="structure">
+          <h2>项目结构</h2>
+          <p>
+            仓库以 <code>backend/</code>、<code>frontend/</code>、<code>docs/</code> 三个目录为核心。后端按业务模块纵向切分，每个模块内部保持 controller、service、mapper、entity、dto、vo 分层；前端按 API、状态、组合函数、布局、组件、视图和样式分层。
+          </p>
+          <div class="grid two">
+            <article class="module">
+              <h3>后端模块</h3>
+              <p><code>com.yantu</code> 下包含 common、config、security、user、plan、study、wrong、resource、statistics、settings、admin 等业务域。</p>
+              <pre>backend/src/main/java/com/yantu
+├─ common       统一响应、分页、异常
+├─ config       Security、CORS、MyBatis-Plus 配置
+├─ security     JWT、登录用户、认证过滤器
+├─ user         用户与认证
+├─ plan         学习计划
+├─ study        番茄钟、学习记录、打卡
+├─ wrong        错题本与 HTML 导出
+├─ resource     资料上传、下载、审核
+├─ statistics   学习统计
+├─ settings     系统设置
+└─ admin        管理后台接口</pre>
+            </article>
+            <article class="module">
+              <h3>前端模块</h3>
+              <p><code>frontend/src</code> 下按职责组织，视图目录覆盖 dashboard、plan、study、wrong、resource、statistics、settings、profile、admin 等页面。</p>
+              <pre>frontend/src
+├─ api          Axios 接口封装
+├─ stores       Pinia 状态
+├─ composables  可复用副作用逻辑
+├─ router       路由和守卫
+├─ components   通用组件
+├─ layouts      AuthLayout / MainLayout
+├─ views        业务页面
+└─ styles       主题令牌与基础样式</pre>
+            </article>
+          </div>
+        </section>
+
+        <section id="database">
+          <h2>数据库设计</h2>
+          <p>
+            数据库名为 <code>yantu_assistant_v2</code>，使用 MySQL 8.x。当前脚本创建 7 张核心表，学习时长统一使用整数分钟，日期使用 <code>DATE</code> 或 <code>DATETIME</code>，本人数据均通过 <code>user_id</code> 或 <code>uploader_id</code> 与 <code>sys_user</code> 关联。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>表名</th>
+                <th>用途</th>
+                <th>关键约束</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>sys_user</code></td><td>用户和管理员账号</td><td>用户名、邮箱唯一；角色为 <code>STUDENT</code> 或 <code>ADMIN</code>；状态为 <code>ACTIVE</code> 或 <code>DISABLED</code>。</td></tr>
+              <tr><td><code>system_setting</code></td><td>用户系统设置</td><td>每个用户一条设置；番茄钟默认时长 1-180 分钟；主题白名单为 <code>ink/night/grid/sakura</code>。</td></tr>
+              <tr><td><code>study_plan</code></td><td>学习计划</td><td>日期范围合法；每日目标分钟数 1-1440；状态为 <code>ACTIVE/PAUSED/COMPLETED</code>。</td></tr>
+              <tr><td><code>study_record</code></td><td>番茄钟和手工学习记录</td><td>记录类型为 <code>POMODORO/MANUAL</code>；状态为 <code>RUNNING/COMPLETED/CANCELLED</code>。</td></tr>
+              <tr><td><code>checkin</code></td><td>每日打卡</td><td><code>user_id + checkin_date</code> 唯一，保证同一用户每天只能打卡一次。</td></tr>
+              <tr><td><code>wrong_question</code></td><td>错题记录</td><td>按用户、科目、掌握状态建立索引；掌握状态为 <code>UNREVIEWED/REVIEWING/MASTERED</code>。</td></tr>
+              <tr><td><code>resource</code></td><td>学习资料</td><td>资料状态为 <code>PENDING/APPROVED/REJECTED/OFFLINE</code>；记录上传者、审核人、下载次数和存储路径。</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="api">
+          <h2>接口与数据流</h2>
+          <p>
+            后端接口统一以 <code>/api</code> 为前缀，成功响应遵循 <code>{ code, message, data, traceId }</code> 格式，分页响应统一使用 <code>records/page/size/total</code> 字段。前端所有请求通过 <code>frontend/src/api/</code> 封装，视图不直接调用 Axios。
+          </p>
+          <div class="grid two">
+            <article class="module">
+              <h3>主要接口族</h3>
+              <p><code>/api/auth</code>、<code>/api/users</code>、<code>/api/plans</code>、<code>/api/study-records</code>、<code>/api/checkins</code>、<code>/api/wrong-questions</code>、<code>/api/resources</code>、<code>/api/statistics</code>、<code>/api/settings</code>、<code>/api/admin</code>。</p>
+            </article>
+            <article class="module">
+              <h3>页面数据流</h3>
+              <p>View 引入 Pinia store 或 API 函数；API 函数使用统一 Axios 实例；请求自动携带 JWT；后端 Controller 只处理 HTTP 参数，Service 执行业务规则，Mapper 负责数据库访问。</p>
+            </article>
+          </div>
+          <pre>View(.vue)
+  ↓ import api/store
+Pinia Store 或 API 函数
+  ↓ axios instance, /api 前缀, JWT 拦截器
+Spring Boot Controller
+  ↓ user.id() 来自 @AuthenticationPrincipal
+Service 业务规则 + Mapper 查询
+  ↓
+MySQL / uploads</pre>
+        </section>
+
+        <section id="frontend">
+          <h2>前端实现</h2>
+          <p>
+            前端使用 Vue 3 单页应用模式，所有业务页面挂在 <code>MainLayout</code> 下，登录和注册使用 <code>AuthLayout</code>。路由守卫根据 Pinia 中的 token 判断是否已登录，并根据角色限制管理后台入口。
+          </p>
+          <div class="grid">
+            <article class="feature">
+              <h3>路由组织</h3>
+              <p>核心页面包括 <code>/dashboard</code>、<code>/plans</code>、<code>/checkin</code>、<code>/pomodoro</code>、<code>/wrong-questions</code>、<code>/resources</code>、<code>/statistics</code>、<code>/settings</code>、<code>/profile</code> 和 <code>/admin/*</code>。</p>
+            </article>
+            <article class="feature">
+              <h3>状态管理</h3>
+              <p>认证、系统设置、主题和番茄钟状态使用 Pinia 管理；页面局部表单和查询条件使用 Vue 的 <code>ref</code>、<code>reactive</code>。</p>
+            </article>
+            <article class="feature">
+              <h3>主题系统</h3>
+              <p>内置 <code>ink</code>、<code>night</code>、<code>grid</code>、<code>sakura</code> 四套主题。主题通过 <code>&lt;html data-theme="..."&gt;</code> 和 CSS 变量驱动，Element Plus 变量也映射到同一套令牌。</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="backend">
+          <h2>后端实现</h2>
+          <p>
+            后端以 Spring Boot REST API 为核心，使用 Spring Security 保护接口，使用 MyBatis-Plus 访问 MySQL。每个业务模块尽量保持清晰边界：Controller 只做参数接收与响应封装，Service 负责事务、权限和业务规则，Mapper 继承 <code>BaseMapper</code> 执行持久化。
+          </p>
+          <div class="grid">
+            <article class="feature">
+              <h3>统一响应与异常</h3>
+              <p><code>ApiResponse</code> 提供统一响应结构，<code>GlobalExceptionHandler</code> 处理业务异常、校验错误和系统异常；失败响应包含 traceId，便于排查。</p>
+            </article>
+            <article class="feature">
+              <h3>JWT 安全链路</h3>
+              <p><code>JwtAuthenticationFilter</code> 解析请求头中的 Bearer token，得到 <code>LoginUser</code>，Controller 再通过 <code>@AuthenticationPrincipal</code> 获取当前用户。</p>
+            </article>
+            <article class="feature">
+              <h3>文件存储</h3>
+              <p>错题图片和学习资料存入 <code>upload.root</code> 下的相对目录。错题导出文件名已经按 RFC 5987 方式处理，避免中文文件名乱码。</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="deployment">
+          <h2>运行与部署</h2>
+          <p>
+            本地运行需要 JDK 17、Node 18+ 和 MySQL 8.x。项目所在机器的全局 Java 可能是 JDK 8，因此编译后端时应显式使用 <code>D:\Java\jdk17</code>。数据库脚本位于 <code>backend/src/main/resources/db/schema.sql</code>，开发种子数据位于 <code>seed-dev.sql</code>。
+          </p>
+          <div class="grid two">
+            <article class="module">
+              <h3>后端</h3>
+              <pre>cd backend
+mvn clean test
+mvn clean package
+mvn spring-boot:run
+
+# 或运行打包产物
+java -jar target/yantu-backend-2.0.0.jar</pre>
+            </article>
+            <article class="module">
+              <h3>前端</h3>
+              <pre>cd frontend
+npm install
+npm run dev
+npm run build</pre>
+            </article>
+          </div>
+          <div class="callout gold">
+            生产部署建议：前端执行 <code>npm run build</code> 后将 <code>frontend/dist/</code> 交给 Nginx 静态托管，并把 <code>/api</code> 反向代理到后端 <code>8081</code>。后端以 Maven fat JAR 方式运行，数据库使用 MySQL 8.x。
+          </div>
+        </section>
+
+        <section id="quality">
+          <h2>质量现状与待办风险</h2>
+          <p>
+            当前迁移后的主要功能已经落地，但后续修复计划中仍收纳了一批 P0/P1 问题，需要优先处理，尤其是计划完成率、文件生命周期、番茄钟并发、过期 RUNNING 记录、<code>planId</code> 越权、资料审核并发和登出清理范围等问题。
+          </p>
+          <div class="timeline">
+            <div class="timeline-item">
+              <strong>已完成</strong>
+              <p>11 个后端 Controller 已落地，主要业务模块已配套 service、mapper、entity、dto、vo 分层文件；Vue 3 前端已按 API 契约对接；数据库脚本与种子数据已提供；主题系统、打卡备注编辑、系统设置、资料审核和错题离线导出已实现。</p>
+            </div>
+            <div class="timeline-item">
+              <strong>必须保持</strong>
+              <p>保持 Spring Boot 3 + Vue 3 前后端分离技术路线；继续使用 JWT，不回退到 Session；所有本人数据查询必须使用当前 JWT 用户 ID 过滤。</p>
+            </div>
+            <div class="timeline-item">
+              <strong>验证要求</strong>
+              <p>后端任务完成后运行 <code>mvn test</code>；前端任务完成后运行 <code>npm run build</code>；对外接口变化必须同步更新 <code>docs/springboot-vue3-api.md</code>。</p>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>优先级</th>
+                <th>代表任务</th>
+                <th>影响</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>P0</td><td>计划完成率、错题和资料孤儿文件、番茄钟行级锁</td><td>直接影响数据正确性、存储清理和并发安全。</td></tr>
+              <tr><td>P1</td><td>过期 RUNNING 自动取消、<code>planId</code> 越权、资料审核覆盖、登出精确删除、图片大小校验</td><td>影响业务规则、安全边界和用户体验。</td></tr>
+              <tr><td>P2/P3</td><td>接口字段对齐、下载文件名、跨时区、筛选分页、错误信息和 loading/空态</td><td>提升契约稳定性、跨环境表现和交互完整度。</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      <p>生成日期：2026-06-27。本文档为静态 HTML 项目介绍，可直接用浏览器打开，也可作为课程设计展示材料的基础版本。</p>
+      <p><a href="#top">返回顶部</a></p>
+    </footer>
+  </div>
+</body>
+</html>
