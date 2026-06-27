@@ -129,14 +129,14 @@ public class StudyService {
 
     @Transactional
     public void updateCheckinRemark(Long userId, Long checkinId, CheckinRequest request) {
-        Checkin checkin = checkinMapper.selectOne(new LambdaQueryWrapper<Checkin>()
+        Checkin checkin = new Checkin();
+        checkin.setRemark(request.remark());
+        int rows = checkinMapper.update(checkin, new LambdaQueryWrapper<Checkin>()
                 .eq(Checkin::getId, checkinId)
                 .eq(Checkin::getUserId, userId));
-        if (checkin == null) {
+        if (rows == 0) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "打卡记录不存在");
         }
-        checkin.setRemark(request.remark());
-        checkinMapper.updateById(checkin);
     }
 
     /**
