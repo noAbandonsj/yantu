@@ -22,6 +22,7 @@
         <el-menu-item index="/resources"><el-icon><FolderOpened /></el-icon><template #title>资料中心</template></el-menu-item>
         <el-menu-item index="/resources/mine"><el-icon><Folder /></el-icon><template #title>我的资料</template></el-menu-item>
         <el-menu-item index="/statistics"><el-icon><DataLine /></el-icon><template #title>学习统计</template></el-menu-item>
+        <el-menu-item index="/settings"><el-icon><Setting /></el-icon><template #title>系统设置</template></el-menu-item>
         <el-sub-menu v-if="auth.role === 'ADMIN'" index="admin">
           <template #title><el-icon><Setting /></el-icon><span>管理后台</span></template>
           <el-menu-item index="/admin/dashboard">后台概览</el-menu-item>
@@ -41,6 +42,11 @@
         </div>
         <div class="header__right">
           <PomodoroPill />
+          <el-tooltip v-if="musicBlocked" content="播放背景音乐" placement="bottom">
+            <el-button class="icon-btn" circle @click="retryFromUserGesture">
+              <el-icon><Headset /></el-icon>
+            </el-button>
+          </el-tooltip>
           <el-tooltip content="主题与外观" placement="bottom">
             <el-button class="icon-btn" circle @click="themeDrawer = true">
               <el-icon><Brush /></el-icon>
@@ -55,6 +61,7 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="profile">个人资料</el-dropdown-item>
+                <el-dropdown-item command="settings">系统设置</el-dropdown-item>
                 <el-dropdown-item command="theme" divided>主题与外观</el-dropdown-item>
                 <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
@@ -76,24 +83,40 @@ import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Odometer, Document, Calendar, Timer, EditPen, FolderOpened, Folder,
-  DataLine, Setting, CaretBottom, Fold, Expand, Brush
+  DataLine, Setting, CaretBottom, Fold, Expand, Brush, Headset
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
+import { useSettingsStore } from '../stores/settings'
 import SealMark from '../components/SealMark.vue'
 import ThemeDrawer from '../components/ThemeDrawer.vue'
 import PomodoroPill from '../components/PomodoroPill.vue'
 import { usePomodoro } from '../composables/usePomodoro'
+import { useBackgroundMusic } from '../composables/useBackgroundMusic'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const settings = useSettingsStore()
+const {
+  blocked: musicBlocked,
+  play: playMusic,
+  stop: stopMusic,
+  retryFromUserGesture
+} = useBackgroundMusic()
 
 const collapsed = ref(false)
 const themeDrawer = ref(false)
 
 const { loadRunning, stopTick } = usePomodoro()
-onMounted(loadRunning)
-onUnmounted(stopTick)
+onMounted(async () => {
+  loadRunning()
+  await settings.load()
+  playMusic()
+})
+onUnmounted(() => {
+  stopTick()
+  stopMusic()
+})
 
 const sidebarWidth = computed(() => (collapsed.value ? '64px' : '220px'))
 const activeMenu = computed(() => route.path)
@@ -101,8 +124,10 @@ const avatarChar = computed(() => (auth.nickname || '用').charAt(0))
 
 function onCommand(command: string) {
   if (command === 'profile') router.push('/profile')
-  else if (command === 'theme') themeDrawer.value = true
+  else if (command === 'settings') router.push('/settings')
+  else if (command === 'theme') router.push('/settings')
   else if (command === 'logout') {
+    stopMusic()
     auth.clear()
     router.push('/login')
   }
