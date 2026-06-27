@@ -39,6 +39,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -107,6 +108,16 @@ class ControllerContractTest {
     }
 
     @Test
+    void wrongQuestionExportEmitsRfc5987FilenameOnly() throws Exception {
+        when(wrongQuestionService.exportHtml(eq(2L), any(), any())).thenReturn("<html/>".getBytes());
+
+        mockMvc.perform(get("/api/wrong-questions/export"))
+                // RFC 5987 / RFC 6266 form: the only filename parameter
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename*=UTF-8''%E9%94%99%E9%A2%98%E6%9C%AC.html"));
+    }
+
+    @Test
     void settingsRoutesUseAuthenticatedUser() throws Exception {
         when(settingService.get(2L)).thenReturn(new SystemSettingResponse(
                 List.of("数学", "英语"), "数学", "none", false, 25, "ink"));
@@ -143,6 +154,7 @@ class ControllerContractTest {
                 && req.defaultPomodoroMinutes().equals(45)
                 && req.musicEnabled()));
     }
+
     private HandlerMethodArgumentResolver loginUserResolver() {
         return new HandlerMethodArgumentResolver() {
             @Override

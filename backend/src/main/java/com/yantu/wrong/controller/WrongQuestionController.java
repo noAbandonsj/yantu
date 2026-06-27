@@ -13,7 +13,6 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.ContentDisposition;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 @RestController
@@ -54,10 +54,15 @@ public class WrongQuestionController {
                                          @RequestParam(required = false) String subject,
                                          @RequestParam(required = false) String masteryStatus) {
         byte[] html = wrongQuestionService.exportHtml(user.id(), subject, masteryStatus);
-        ContentDisposition disposition = ContentDisposition.attachment()
-                .filename("错题本.html", StandardCharsets.UTF_8).build();
+        // Spring's ContentDisposition.Builder.filename(String, Charset) wraps the
+        // filename="..." parameter as RFC 2047 encoded-word (e.g. =?UTF-8?Q?...?=),
+        // which is a mail-header format and not valid for HTTP. Emit only the
+        // RFC 5987 filename*=UTF-8''... form, which all modern browsers honor.
+        String encoded = URLEncoder.encode("错题本.html", StandardCharsets.UTF_8)
+                .replace("+", "%20");
+        String disposition = "attachment; filename*=UTF-8''" + encoded;
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
                 .contentType(MediaType.TEXT_HTML)
                 .body(html);
     }
