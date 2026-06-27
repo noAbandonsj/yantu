@@ -16,7 +16,17 @@
         </el-select>
       </el-form-item>
       <el-form-item label="科目">
-        <el-input v-model="query.subject" clearable placeholder="科目" style="width: 160px" @change="load" />
+        <el-select
+          v-model="query.subject"
+          clearable
+          filterable
+          allow-create
+          placeholder="科目"
+          style="width: 160px"
+          @change="load"
+        >
+          <el-option v-for="subject in settings.subjects" :key="subject" :label="subject" :value="subject" />
+        </el-select>
       </el-form-item>
       <el-form-item>
         <el-button @click="load">查询</el-button>
@@ -59,7 +69,11 @@
     <el-dialog v-model="dialogVisible" :title="editing ? '编辑计划' : '新建计划'" width="520px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
-        <el-form-item label="科目" prop="subject"><el-input v-model="form.subject" /></el-form-item>
+        <el-form-item label="科目" prop="subject">
+          <el-select v-model="form.subject" filterable allow-create>
+            <el-option v-for="subject in settings.subjects" :key="subject" :label="subject" :value="subject" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="每日目标" prop="dailyTargetMinutes">
           <el-input-number v-model="form.dailyTargetMinutes" :min="1" :max="1440" />
           <span class="unit">分钟</span>
@@ -85,7 +99,9 @@ import {
   type Plan, type PlanRequest, type PlanQuery
 } from '../../api/plans'
 import PageHeader from '../../components/PageHeader.vue'
+import { useSettingsStore } from '../../stores/settings'
 
+const settings = useSettingsStore()
 const plans = ref<Plan[]>([])
 const loading = ref(false)
 const total = ref(0)
@@ -131,7 +147,14 @@ async function load() {
 function openCreate() {
   editing.value = false
   editingId.value = null
-  Object.assign(form, { title: '', subject: '', dailyTargetMinutes: 60, startDate: '', targetDate: '', remark: '' })
+  Object.assign(form, {
+    title: '',
+    subject: settings.defaultSubject || '',
+    dailyTargetMinutes: 60,
+    startDate: '',
+    targetDate: '',
+    remark: ''
+  })
   dialogVisible.value = true
 }
 
@@ -193,7 +216,10 @@ async function remove(row: Plan) {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  if (!settings.loaded) await settings.load()
+  load()
+})
 </script>
 
 <style scoped>

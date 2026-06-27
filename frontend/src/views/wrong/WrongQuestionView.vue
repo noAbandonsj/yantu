@@ -10,7 +10,16 @@
 
     <el-form inline>
       <el-form-item label="科目">
-        <el-input v-model="query.subject" clearable style="width: 140px" @change="load" />
+        <el-select
+          v-model="query.subject"
+          clearable
+          filterable
+          allow-create
+          style="width: 140px"
+          @change="load"
+        >
+          <el-option v-for="subject in settings.subjects" :key="subject" :label="subject" :value="subject" />
+        </el-select>
       </el-form-item>
       <el-form-item label="掌握度">
         <el-select v-model="query.masteryStatus" clearable style="width: 140px" @change="load">
@@ -65,7 +74,11 @@
     <el-dialog v-model="dialogVisible" :title="editing ? '编辑错题' : '添加错题'" width="600px" @close="onEditClose">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
-        <el-form-item label="科目" prop="subject"><el-input v-model="form.subject" /></el-form-item>
+        <el-form-item label="科目" prop="subject">
+          <el-select v-model="form.subject" filterable allow-create>
+            <el-option v-for="subject in settings.subjects" :key="subject" :label="subject" :value="subject" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="难度" prop="difficulty">
           <el-select v-model="form.difficulty">
             <el-option label="简单" value="EASY" />
@@ -110,7 +123,9 @@ import {
   type WrongQuestion, type WrongQuestionRequest, type WrongQuestionQuery
 } from '../../api/wrongQuestions'
 import PageHeader from '../../components/PageHeader.vue'
+import { useSettingsStore } from '../../stores/settings'
 
+const settings = useSettingsStore()
 const list = ref<WrongQuestion[]>([])
 const loading = ref(false)
 const total = ref(0)
@@ -161,7 +176,14 @@ async function load() {
 }
 
 function resetForm() {
-  Object.assign(form, { subject: '', title: '', content: '', answer: '', analysis: '', difficulty: 'MEDIUM' })
+  Object.assign(form, {
+    subject: settings.defaultSubject || '',
+    title: '',
+    content: '',
+    answer: '',
+    analysis: '',
+    difficulty: 'MEDIUM'
+  })
   imageFile.value = null
   fileList.value = []
   if (editImageUrl.value) {
@@ -288,7 +310,10 @@ async function remove(row: WrongQuestion) {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  if (!settings.loaded) await settings.load()
+  load()
+})
 </script>
 
 <style scoped>

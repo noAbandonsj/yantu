@@ -15,7 +15,9 @@
     <div v-else class="timer-start">
       <el-form :model="startForm" label-width="100px" style="max-width: 420px">
         <el-form-item label="科目">
-          <el-input v-model="startForm.subject" placeholder="例如：数学" />
+          <el-select v-model="startForm.subject" filterable allow-create placeholder="例如：数学">
+            <el-option v-for="subject in settings.subjects" :key="subject" :label="subject" :value="subject" />
+          </el-select>
         </el-form-item>
         <el-form-item label="计划时长">
           <el-input-number v-model="startForm.plannedMinutes" :min="1" :max="180" />
@@ -31,18 +33,26 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { usePomodoro } from '../../composables/usePomodoro'
 import PageHeader from '../../components/PageHeader.vue'
+import { useSettingsStore } from '../../stores/settings'
 
 const {
   running, display, starting, completing, cancelling,
   start, complete, cancel,
 } = usePomodoro()
+const settings = useSettingsStore()
 
 // 表单状态仅本页需要，保留在本地。
 const startForm = reactive({ subject: '', plannedMinutes: 25 })
+
+onMounted(async () => {
+  if (!settings.loaded) await settings.load()
+  if (!startForm.subject) startForm.subject = settings.defaultSubject || ''
+  startForm.plannedMinutes = settings.defaultPomodoroMinutes || 25
+})
 
 function onStart() {
   if (!startForm.subject) {
