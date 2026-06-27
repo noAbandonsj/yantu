@@ -2,64 +2,80 @@
   <div class="page">
     <PageHeader title="系统设置" subtitle="管理科目、音乐、学习偏好和界面外观" />
 
-    <el-card shadow="never" v-loading="settings.loading">
-      <el-form label-width="120px">
+    <div class="paper" v-loading="settings.loading">
+      <div class="paper__col paper__col--left">
         <section class="section">
-          <div class="section__head">
-            <h2>学习科目</h2>
-            <el-button size="small" @click="addSubject">新增科目</el-button>
-          </div>
+          <h2 class="section__title">学习科目</h2>
+          <p class="section__lead">这些是你正在学或在管的所有科目，会出现在打卡、计划和错题里。</p>
           <div class="subject-list">
             <div v-for="(_subject, index) in form.subjects" :key="index" class="subject-row">
               <el-input v-model="form.subjects[index]" maxlength="30" show-word-limit />
               <el-button :disabled="form.subjects.length <= 1" @click="removeSubject(index)">删除</el-button>
             </div>
           </div>
+          <el-button class="subject-add" size="small" plain @click="addSubject">+ 新增科目</el-button>
         </section>
 
-        <el-divider />
-
         <section class="section">
-          <div class="section__head"><h2>默认偏好</h2></div>
-          <el-form-item label="默认科目">
-            <el-select v-model="form.defaultSubject" filterable>
-              <el-option v-for="subject in normalizedSubjects" :key="subject" :label="subject" :value="subject" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="番茄钟时长">
-            <el-input-number v-model="form.defaultPomodoroMinutes" :min="1" :max="180" />
-            <span class="unit">分钟</span>
-          </el-form-item>
+          <h2 class="section__title">默认偏好</h2>
+          <p class="section__lead">打开新打卡、新计划时使用的默认项，避免每次重新挑选。</p>
+          <el-form label-position="top">
+            <el-form-item label="默认科目">
+              <el-select v-model="form.defaultSubject" filterable>
+                <el-option v-for="subject in normalizedSubjects" :key="subject" :label="subject" :value="subject" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="番茄钟时长">
+              <div class="pomodoro">
+                <el-input-number v-model="form.defaultPomodoroMinutes" :min="1" :max="180" />
+                <div class="pomodoro__meta">
+                  <span class="unit">分钟</span>
+                  <span class="pomodoro__hint">经典 25 分钟，1–180 可调</span>
+                </div>
+              </div>
+            </el-form-item>
+          </el-form>
+        </section>
+      </div>
+
+      <div class="paper__fold" aria-hidden="true">
+        <span class="paper__fold-line" />
+      </div>
+
+      <div class="paper__col paper__col--right">
+        <section class="section">
+          <h2 class="section__title">背景音乐</h2>
+          <p class="section__lead">选一首在长时段专注时循环播放的背景音。</p>
+          <el-form label-position="top">
+            <el-form-item label="曲目">
+              <el-select v-model="form.musicId" class="music-select">
+                <el-option v-for="item in musicOptions" :key="item.id" :label="item.name" :value="item.id">
+                  <div class="music-option">
+                    <span class="music-option__name">{{ item.name }}</span>
+                    <span class="music-option__desc">{{ item.desc }}</span>
+                  </div>
+                </el-option>
+              </el-select>
+            </el-form-item>
+            <el-form-item label="进入系统自动播放">
+              <div class="music-toggle">
+                <el-switch v-model="form.musicEnabled" :disabled="form.musicId === 'none'" />
+                <span class="music-toggle__hint">{{ form.musicId === 'none' ? '需先选择曲目' : '登录后即开始播放' }}</span>
+              </div>
+            </el-form-item>
+            <el-alert
+              v-if="musicBlocked"
+              type="warning"
+              show-icon
+              :closable="false"
+              title="浏览器阻止了自动播放，请点击右上角耳机按钮播放背景音乐。"
+            />
+          </el-form>
         </section>
 
-        <el-divider />
-
         <section class="section">
-          <div class="section__head"><h2>音乐</h2></div>
-          <el-form-item label="背景音乐">
-            <el-select v-model="form.musicId">
-              <el-option v-for="item in musicOptions" :key="item.id" :label="item.name" :value="item.id">
-                <span>{{ item.name }}</span>
-                <span class="option-desc">{{ item.desc }}</span>
-              </el-option>
-            </el-select>
-          </el-form-item>
-          <el-form-item label="进入系统播放">
-            <el-switch v-model="form.musicEnabled" :disabled="form.musicId === 'none'" />
-          </el-form-item>
-          <el-alert
-            v-if="musicBlocked"
-            type="warning"
-            show-icon
-            :closable="false"
-            title="浏览器阻止了自动播放，请点击右上角耳机按钮播放背景音乐。"
-          />
-        </section>
-
-        <el-divider />
-
-        <section class="section">
-          <div class="section__head"><h2>外观</h2></div>
+          <h2 class="section__title">外观主题</h2>
+          <p class="section__lead">选择界面主题，会在所有页面立即生效。也支持从右上角刷子图标里快速切换。</p>
           <div class="theme-list">
             <button
               v-for="item in theme.themes"
@@ -69,18 +85,32 @@
               :class="{ 'theme-option--active': form.theme === item.id }"
               @click="chooseTheme(item.id)"
             >
-              <span class="theme-option__name">{{ item.name }}</span>
-              <span class="theme-option__desc">{{ item.desc }}</span>
+              <span class="theme-swatch" :class="`theme-swatch--${item.id}`">
+                <span class="theme-swatch__bar" />
+                <span class="theme-swatch__dot" />
+              </span>
+              <span class="theme-option__text">
+                <span class="theme-option__name">{{ item.name }}</span>
+                <span class="theme-option__desc">{{ item.desc }}</span>
+              </span>
+              <SealMark
+                v-if="form.theme === item.id"
+                :size="20"
+                text="选"
+                tone="cinnabar"
+                stamped
+                class="theme-option__seal"
+              />
             </button>
           </div>
         </section>
+      </div>
 
-        <div class="actions">
-          <el-button @click="reset">重置</el-button>
-          <el-button type="primary" :loading="settings.saving" @click="save">保存设置</el-button>
-        </div>
-      </el-form>
-    </el-card>
+      <div class="paper__footer">
+        <el-button @click="reset">放弃修改</el-button>
+        <el-button type="primary" :loading="settings.saving" @click="save">保存设置</el-button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -88,6 +118,7 @@
 import { computed, onMounted, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHeader from '../../components/PageHeader.vue'
+import SealMark from '../../components/SealMark.vue'
 import { musicOptions, type MusicId, type SystemSettings } from '../../api/settings'
 import { useSettingsStore } from '../../stores/settings'
 import { useThemeStore, type ThemeName } from '../../stores/theme'
@@ -170,70 +201,257 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.page { max-width: 920px; }
-.section { margin: 0; }
-.section__head {
+.page { max-width: 960px; }
+
+/* ---- 「一张纸」: left col | fold | right col, with footer band ---- */
+.paper {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 32px;
+  padding: 28px 32px 84px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.paper__col {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
 }
-.section__head h2 {
-  margin: 0;
-  font-size: var(--fs-lg);
+
+.paper__col--right { padding-left: 0; }
+
+/* The fold — a single hairline + a hint of paper thickness via a one-sided
+ * shadow that lands on the right column, as if the page were creased inward. */
+.paper__fold {
+  position: relative;
+  background: var(--line);
+  align-self: stretch;
 }
+.paper__fold::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 6px;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.05), transparent);
+  pointer-events: none;
+}
+
+.paper__footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 32px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* ---- Section frame: serif title + lead line (no eyebrow, no border) ---- */
+.section { margin: 0; }
+
+.section__title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.005em;
+  line-height: 1.3;
+}
+
+.section__lead {
+  margin: 0 0 18px;
+  color: var(--ink-faint);
+  font-size: 13px;
+  line-height: 1.65;
+  max-width: 38ch;
+}
+
+/* ---- Subject list ---- */
 .subject-list {
   display: grid;
   gap: 10px;
+  margin-bottom: 10px;
 }
+
 .subject-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
 }
-.unit {
-  margin-left: 8px;
-  color: var(--ink-faint);
+
+.subject-add { margin-top: 4px; }
+
+/* ---- Pomodoro row ---- */
+.pomodoro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
-.option-desc {
-  float: right;
+.pomodoro__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-faint);
+  font-size: var(--fs-sm);
+}
+.pomodoro__hint { font-size: var(--fs-xs); }
+
+.unit { color: var(--ink-faint); }
+
+/* ---- Music ---- */
+.music-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.music-toggle__hint {
+  color: var(--ink-faint);
+  font-size: var(--fs-sm);
+}
+
+.music-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0;
+}
+.music-option__name { color: var(--ink); }
+.music-option__desc {
   color: var(--ink-faint);
   font-size: var(--fs-xs);
 }
+
+/* ---- Theme options (mirror ThemeDrawer's swatch language) ---- */
 .theme-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
 }
+
 .theme-option {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  color: var(--ink);
   cursor: pointer;
   text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.theme-option:hover {
+  border-color: var(--ink-ghost);
+  transform: translateY(-1px);
 }
 .theme-option--active {
   border-color: var(--cinnabar);
   box-shadow: 0 0 0 1px var(--cinnabar) inset;
 }
-.theme-option__name { font-weight: 600; }
+
+.theme-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+.theme-swatch--ink { background: #f1efe9; }
+.theme-swatch--night { background: #16140f; }
+.theme-swatch--grid {
+  background: #e6f0fa;
+  background-image:
+    linear-gradient(to right, rgba(80, 110, 140, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(80, 110, 140, 0.18) 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+.theme-swatch--sakura { background: #faeef1; }
+
+.theme-swatch__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 10px;
+  background: var(--cinnabar);
+}
+.theme-swatch--night .theme-swatch__bar { background: var(--cinnabar); }
+.theme-swatch--grid .theme-swatch__bar { background: #0a3d6b; }
+.theme-swatch--sakura .theme-swatch__bar { background: #7a1a3c; }
+
+.theme-swatch__dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--lamp);
+}
+.theme-swatch--night .theme-swatch__dot { background: var(--lamp); }
+.theme-swatch--grid .theme-swatch__dot { background: #2f7d62; }
+.theme-swatch--sakura .theme-swatch__dot { background: #6f8f6a; }
+
+.theme-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.theme-option__name {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
 .theme-option__desc {
   color: var(--ink-faint);
   font-size: var(--fs-xs);
+  line-height: 1.4;
 }
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 22px;
+.theme-option__seal {
+  position: absolute;
+  top: -6px;
+  right: -6px;
 }
+
+/* ---- Responsive: fold goes horizontal, becomes a top divider ---- */
 @media (max-width: 720px) {
+  .paper {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 22px 18px 76px;
+  }
+  .paper__col--right { padding-left: 0; }
+  .paper__fold {
+    height: 1px;
+    width: 100%;
+  }
+  .paper__fold::after {
+    top: 2px;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: auto;
+    height: 6px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.05), transparent);
+  }
   .subject-row { grid-template-columns: 1fr; }
 }
 </style>

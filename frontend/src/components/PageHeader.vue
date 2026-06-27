@@ -31,8 +31,10 @@ defineProps<{ title: string; subtitle?: string }>()
 }
 .page-header__name {
   margin: 0;
-  font-size: var(--fs-h1);
+  font-size: 28px;
   line-height: var(--lh-tight);
+  font-weight: 600;
+  letter-spacing: -0.005em;
 }
 .page-header__sub {
   margin: 4px 0 0;
