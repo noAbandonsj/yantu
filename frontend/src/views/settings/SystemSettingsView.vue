@@ -42,6 +42,15 @@
             </el-form-item>
           </el-form>
         </section>
+
+        <section class="section">
+          <h2 class="section__title">AI 错题</h2>
+          <p class="section__lead">控制 AI 识别图片或题目后，错题进入错题本前是否需要确认。</p>
+          <el-radio-group v-model="form.aiWrongQuestionSaveMode" class="ai-mode">
+            <el-radio-button label="DRAFT_CONFIRM">草稿确认</el-radio-button>
+            <el-radio-button label="AUTO_SAVE">自动保存</el-radio-button>
+          </el-radio-group>
+        </section>
       </div>
 
       <div class="paper__fold" aria-hidden="true">
@@ -323,6 +332,10 @@ onMounted(async () => {
 .pomodoro__hint { font-size: var(--fs-xs); }
 
 .unit { color: var(--ink-faint); }
+
+.ai-mode {
+  max-width: 100%;
+}
 
 /* ---- Music ---- */
 .music-toggle {
