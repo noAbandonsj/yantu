@@ -2,19 +2,15 @@
   <div class="page">
     <PageHeader title="学习计划" subtitle="规划每日目标，把长路拆成可走的步">
       <template #actions>
-        <el-button type="primary" @click="openCreate">新建计划</el-button>
+        <el-button type="primary" @click="openCreate">
+          <el-icon><Plus /></el-icon>
+          <span>新建计划</span>
+        </el-button>
       </template>
     </PageHeader>
     <el-card shadow="never">
 
     <el-form inline>
-      <el-form-item label="状态">
-        <el-select v-model="query.status" clearable placeholder="全部" style="width: 140px" @change="load">
-          <el-option label="进行中" value="ACTIVE" />
-          <el-option label="已暂停" value="PAUSED" />
-          <el-option label="已完成" value="COMPLETED" />
-        </el-select>
-      </el-form-item>
       <el-form-item label="科目">
         <el-select
           v-model="query.subject"
@@ -29,7 +25,10 @@
         </el-select>
       </el-form-item>
       <el-form-item>
-        <el-button @click="load">查询</el-button>
+        <el-button @click="load">
+          <el-icon><Search /></el-icon>
+          <span>查询</span>
+        </el-button>
       </el-form-item>
     </el-form>
 
@@ -39,25 +38,33 @@
       <el-table-column prop="dailyTargetMinutes" label="每日目标" width="90">
         <template #default="{ row }">{{ row.dailyTargetMinutes }} 分钟</template>
       </el-table-column>
-      <el-table-column prop="completedMinutes" label="已完成" width="90">
+      <el-table-column prop="completedMinutes" label="累计完成" width="90">
         <template #default="{ row }">{{ row.completedMinutes }} 分钟</template>
       </el-table-column>
-      <el-table-column prop="progressPercent" label="进度" min-width="250">
+      <el-table-column prop="progressPercent" label="今日进度" min-width="220">
         <template #default="{ row }">
           <el-progress class="plan-progress" :percentage="row.progressPercent" :stroke-width="14" />
         </template>
       </el-table-column>
-      <el-table-column prop="status" label="状态" width="90">
+      <el-table-column prop="todayStatus" label="今日状态" width="110">
         <template #default="{ row }">
-          <el-tag :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
+          <el-tag :type="todayStatusType(row.todayStatus)">{{ todayStatusText(row.todayStatus) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="240">
+      <el-table-column prop="streakDays" label="连续达标" width="100">
+        <template #default="{ row }">{{ row.streakDays }} 天</template>
+      </el-table-column>
+      <el-table-column label="操作" width="160">
         <template #default="{ row }">
           <div class="action-buttons">
-            <el-button size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button size="small" :disabled="row.status === 'COMPLETED'" @click="changeStatus(row, 'COMPLETED')">完成</el-button>
-            <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+            <el-button size="small" @click="openEdit(row)">
+              <el-icon><Edit /></el-icon>
+              <span>编辑</span>
+            </el-button>
+            <el-button size="small" type="danger" @click="remove(row)">
+              <el-icon><Delete /></el-icon>
+              <span>删除</span>
+            </el-button>
           </div>
         </template>
       </el-table-column>
@@ -100,8 +107,9 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { Plus, Search, Edit, Delete } from '@element-plus/icons-vue'
 import {
-  listPlans, createPlan, updatePlan, deletePlan, updatePlanStatus,
+  listPlans, createPlan, updatePlan, deletePlan,
   type Plan, type PlanRequest, type PlanQuery
 } from '../../api/plans'
 import PageHeader from '../../components/PageHeader.vue'
@@ -112,7 +120,7 @@ const settings = useSettingsStore()
 const plans = ref<Plan[]>([])
 const loading = ref(false)
 const total = ref(0)
-const query = reactive<PlanQuery>({ page: 1, size: 10, status: undefined, subject: undefined })
+const query = reactive<PlanQuery>({ page: 1, size: 10, subject: undefined })
 const currentAppDate = ref(formatAppDate())
 
 const dialogVisible = ref(false)
@@ -130,11 +138,11 @@ const rules: FormRules = {
   dailyTargetMinutes: [{ required: true, message: '请输入每日目标', trigger: 'blur' }]
 }
 
-function statusType(status: string) {
-  return status === 'ACTIVE' ? 'success' : status === 'PAUSED' ? 'warning' : 'info'
+function todayStatusType(status: Plan['todayStatus']) {
+  return status === 'COMPLETED' ? 'success' : 'info'
 }
-function statusText(status: string) {
-  return status === 'ACTIVE' ? '进行中' : status === 'PAUSED' ? '已暂停' : '已完成'
+function todayStatusText(status: Plan['todayStatus']) {
+  return status === 'COMPLETED' ? '今日已完成' : '今日进行中'
 }
 
 async function load() {
@@ -206,18 +214,12 @@ async function save() {
   }
 }
 
-async function changeStatus(row: Plan, status: string) {
-  try {
-    await updatePlanStatus(row.id, status)
-    ElMessage.success('状态已更新')
-    load()
-  } catch (err: unknown) {
-    ElMessage.error('操作失败')
-  }
-}
-
 async function remove(row: Plan) {
-  await ElMessageBox.confirm(`确定删除计划「${row.title}」吗？`, '提示', { type: 'warning' })
+  await ElMessageBox.confirm(
+    `确定删除计划「${row.title}」吗？已有学习记录会保留，但会解除与该计划的关联。`,
+    '提示',
+    { type: 'warning' }
+  )
   try {
     await deletePlan(row.id)
     ElMessage.success('删除成功')

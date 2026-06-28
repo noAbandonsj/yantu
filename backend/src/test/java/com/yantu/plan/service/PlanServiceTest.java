@@ -91,8 +91,77 @@ class PlanServiceTest {
         assertThat(response.progressPercent()).isEqualTo(75);
     }
 
+    @Test
+    void listMarksTodayCompletedWhenTodayTargetReached() {
+        StudyPlan plan = plan(8L, 60);
+        Page<StudyPlan> page = pageOf(plan);
+        when(planMapper.selectPage(any(Page.class), any(Wrapper.class))).thenReturn(page);
+        when(recordMapper.selectList(any(Wrapper.class))).thenReturn(List.of(completedRecord(8L, 60)));
+
+        PlanResponse response = planService.list(1L, 1, 10, null, null).records().get(0);
+
+        assertThat(response.todayStatus()).isEqualTo("COMPLETED");
+        assertThat(response.streakDays()).isEqualTo(1);
+    }
+
+    @Test
+    void listKeepsPreviousStreakWhenTodayIsIncomplete() {
+        StudyPlan plan = plan(8L, 60);
+        Page<StudyPlan> page = pageOf(plan);
+        when(planMapper.selectPage(any(Page.class), any(Wrapper.class))).thenReturn(page);
+        StudyRecord today = completedRecord(8L, 20);
+        StudyRecord yesterday = completedRecord(8L, 60);
+        yesterday.setStudyDate(LocalDate.now().minusDays(1));
+        StudyRecord twoDaysAgo = completedRecord(8L, 80);
+        twoDaysAgo.setStudyDate(LocalDate.now().minusDays(2));
+        StudyRecord threeDaysAgo = completedRecord(8L, 30);
+        threeDaysAgo.setStudyDate(LocalDate.now().minusDays(3));
+        when(recordMapper.selectList(any(Wrapper.class))).thenReturn(List.of(today, yesterday, twoDaysAgo, threeDaysAgo));
+
+        PlanResponse response = planService.list(1L, 1, 10, null, null).records().get(0);
+
+        assertThat(response.todayStatus()).isEqualTo("IN_PROGRESS");
+        assertThat(response.streakDays()).isEqualTo(2);
+    }
+
+    @Test
+    void listCountsTodayInStreakWhenTodayIsCompleted() {
+        StudyPlan plan = plan(8L, 60);
+        Page<StudyPlan> page = pageOf(plan);
+        when(planMapper.selectPage(any(Page.class), any(Wrapper.class))).thenReturn(page);
+        StudyRecord today = completedRecord(8L, 60);
+        StudyRecord yesterday = completedRecord(8L, 70);
+        yesterday.setStudyDate(LocalDate.now().minusDays(1));
+        StudyRecord twoDaysAgo = completedRecord(8L, 59);
+        twoDaysAgo.setStudyDate(LocalDate.now().minusDays(2));
+        when(recordMapper.selectList(any(Wrapper.class))).thenReturn(List.of(today, yesterday, twoDaysAgo));
+
+        PlanResponse response = planService.list(1L, 1, 10, null, null).records().get(0);
+
+        assertThat(response.todayStatus()).isEqualTo("COMPLETED");
+        assertThat(response.streakDays()).isEqualTo(2);
+    }
+
     private PlanRequest validRequest() {
         return new PlanRequest("数学强化", "数学", 60, "备注");
+    }
+
+    private StudyPlan plan(Long id, int dailyTargetMinutes) {
+        StudyPlan plan = new StudyPlan();
+        plan.setId(id);
+        plan.setUserId(1L);
+        plan.setTitle("数学强化");
+        plan.setSubject("数学");
+        plan.setDailyTargetMinutes(dailyTargetMinutes);
+        plan.setStatus("ACTIVE");
+        return plan;
+    }
+
+    private Page<StudyPlan> pageOf(StudyPlan plan) {
+        Page<StudyPlan> page = Page.of(1, 10);
+        page.setRecords(List.of(plan));
+        page.setTotal(1);
+        return page;
     }
 
     private StudyRecord completedRecord(Long planId, int minutes) {
