@@ -50,14 +50,19 @@ public class AiConversationService {
 
     public List<AiMessageResponse> messages(Long userId, Long conversationId) {
         requireOwnedConversation(userId, conversationId);
-        return messageMapper.selectList(new LambdaQueryWrapper<AiMessage>()
-                        .eq(AiMessage::getConversationId, conversationId)
-                        .eq(AiMessage::getUserId, userId)
-                        .orderByAsc(AiMessage::getCreatedAt)
-                        .orderByAsc(AiMessage::getId))
+        return messageEntities(userId, conversationId)
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    public List<AiMessage> messageEntities(Long userId, Long conversationId) {
+        requireOwnedConversation(userId, conversationId);
+        return messageMapper.selectList(new LambdaQueryWrapper<AiMessage>()
+                .eq(AiMessage::getConversationId, conversationId)
+                .eq(AiMessage::getUserId, userId)
+                .orderByAsc(AiMessage::getCreatedAt)
+                .orderByAsc(AiMessage::getId));
     }
 
     @Transactional
