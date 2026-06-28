@@ -15,7 +15,6 @@ public record SystemSettingRequest(
         @NotBlank @Size(max = 50) String musicId,
         @NotNull Boolean musicEnabled,
         @NotNull @Min(1) @Max(180) Integer defaultPomodoroMinutes,
-        @NotBlank @Size(max = 30) String theme,
-        @Size(max = 30) String aiWrongQuestionSaveMode
+        @NotBlank @Size(max = 30) String theme
 ) {
 }

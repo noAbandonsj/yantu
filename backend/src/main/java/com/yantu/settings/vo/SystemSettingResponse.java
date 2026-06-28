@@ -8,7 +8,6 @@ public record SystemSettingResponse(
         String musicId,
         Boolean musicEnabled,
         Integer defaultPomodoroMinutes,
-        String theme,
-        String aiWrongQuestionSaveMode
+        String theme
 ) {
 }

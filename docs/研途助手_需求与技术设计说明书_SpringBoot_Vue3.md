@@ -16,7 +16,7 @@
 - 帮助学生制定可执行的学习计划，并记录计划完成情况。
 - 通过每日打卡和番茄钟记录实际学习时间。
 - 集中管理错题及复习备注，支持按科目筛选。
-- 通过 AI 助手辅助创建学习计划，并从题目文字或图片生成错题草稿。
+- 通过 AI 助手直接创建学习计划，并从题目文字或图片创建错题记录。
 - 以图表方式展示学习时长、打卡天数和计划完成情况。
 - 提供资料上传、下载和后台维护功能。
 
@@ -115,15 +115,14 @@
 | 音乐设置 | 用户选择内置背景音乐，并可开启进入系统自动播放。 | 仅支持内置曲目，不支持上传和外链。 |
 | 学习偏好 | 用户设置默认番茄钟时长。 | 时长范围 1-180 分钟。 |
 | 外观设置 | 用户选择界面主题。 | 主题仍由前端 token 系统驱动。 |
-| AI 偏好 | 用户设置 AI 识别错题后的保存方式。 | 默认草稿确认；可选择自动保存。 |
 
 ## 3.10 AI 助手
 
 | **功能** | **需求说明** | **关键规则** |
 |----------|--------------|--------------|
 | 对话助手 | 学生和管理员使用同一个 AI 助手入口提问。 | 会话和消息按当前用户隔离保存。 |
-| 计划生成 | 根据自然语言生成学习计划草稿。 | 用户确认或编辑后保存为学习计划。 |
-| 错题识别 | 根据题目文字或上传图片生成错题草稿。 | 默认草稿确认；用户设置为自动保存时可直接入库。 |
+| 计划生成 | 根据自然语言直接创建学习计划。 | Spring AI `@Tool` 工具由后端绑定当前登录用户后执行。 |
+| 错题识别 | 根据题目文字或上传图片直接创建错题记录。 | 工具执行时复用当前会话上传图片；前端不传用户身份字段。 |
 | 历史记录 | 保存 AI 会话和消息，便于回看与继续处理。 | 只能查看本人 AI 会话。 |
 | 管理配置 | 管理员配置 Base URL、API Key、文本模型、视觉模型、超时和图片大小。 | API Key 加密存储，读取时只显示掩码。 |
 
@@ -139,9 +138,9 @@
 | 错题本    | /wrong-questions  | 错题列表、筛选、新增和编辑。           |
 | 学习统计  | /statistics       | 周/月统计、科目占比和计划进度。        |
 | 资料中心  | /resources        | 资料检索、上传和下载。                 |
-| AI 助手   | /ai-assistant     | 对话、计划草稿和错题草稿确认。         |
+| AI 助手   | /ai-assistant     | 对话、计划创建和错题创建。             |
 | 个人中心  | /profile          | 个人资料和密码修改。                   |
-| 系统设置  | /settings         | 科目、音乐、默认学习偏好、AI 偏好和主题设置。 |
+| 系统设置  | /settings         | 科目、音乐、默认学习偏好和主题设置。   |
 | 管理后台  | /admin/\*         | 用户管理、资料管理、AI 配置和平台统计。 |
 
 # 5. 技术架构
@@ -170,7 +169,7 @@
 | 后端基础       | Spring Boot 3.x、Spring Web | REST API 和业务服务。              |
 | 认证授权       | Spring Security、JWT        | 登录认证、接口权限和角色控制。     |
 | 数据访问       | MyBatis-Plus、MySQL 8.x     | 持久化、分页和常用 CRUD。          |
-| AI 接入        | Spring AI、OpenAI 兼容接口  | 调用文本和视觉模型。               |
+| AI 接入        | Spring AI、OpenAI 兼容接口  | 调用文本/视觉模型，并通过 `@Tool` 执行业务工具。 |
 | 参数校验       | Jakarta Validation          | 校验请求参数并统一返回错误信息。   |
 | 构建与协作     | Maven、Git                  | 依赖管理、构建和版本控制。         |
 
@@ -188,7 +187,7 @@
 | **表名**       | **用途**             | **主要字段**                                                                                                              |
 |----------------|----------------------|---------------------------------------------------------------------------------------------------------------------------|
 | sys_user       | 用户和管理员账号     | id, username, password_hash, nickname, email, avatar, role, status, created_at, updated_at                                |
-| system_setting | 用户系统设置         | id, user_id, subjects_json, default_subject, music_id, music_enabled, default_pomodoro_minutes, theme, ai_wrong_question_save_mode, created_at, updated_at |
+| system_setting | 用户系统设置         | id, user_id, subjects_json, default_subject, music_id, music_enabled, default_pomodoro_minutes, theme, created_at, updated_at |
 | study_plan     | 学习计划             | id, user_id, title, subject, daily_target_minutes, status, remark, created_at, updated_at；start_date、target_date 为兼容旧表结构保留字段，不对页面/API 暴露 |
 | checkin        | 每日打卡             | id, user_id, checkin_date, study_minutes, remark, created_at                                                              |
 | study_record   | 番茄钟和手动学习记录 | id, user_id, plan_id, subject, record_type, start_time, end_time, duration_minutes, study_date, remark                    |
@@ -196,7 +195,7 @@
 | resource       | 学习资料             | id, title, category, description, original_name, storage_path, file_size, uploader_id, status, download_count, created_at |
 | ai_config      | 全站 AI 配置         | id, enabled, provider, base_url, api_key_cipher, api_key_mask, text_model, vision_model, timeout_seconds, max_image_size_mb, updated_by, created_at, updated_at |
 | ai_conversation | AI 会话             | id, user_id, title, created_at, updated_at |
-| ai_message     | AI 消息              | id, conversation_id, user_id, role, content, attachment_type, attachment_path, structured_type, structured_payload, created_at |
+| ai_message     | AI 消息              | id, conversation_id, user_id, role, content, attachment_type, attachment_path, created_at |
 
 ## 6.2 主要约束
 
@@ -289,13 +288,13 @@ backend/src/main/java/...
 4. 学生能够维护错题，按科目和掌握状态查询。
 5. 学生能够查看今日、周、月学习统计及科目占比。
 6. 学生能够检索、上传和下载资料；管理员能够审核和管理资料。
-7. 学生和管理员能够使用 AI 助手生成计划草稿、识别错题草稿，并保存确认后的结果。
+7. 学生和管理员能够使用 AI 助手直接创建学习计划、识别并创建错题记录。
 8. 管理员能够查询和禁用用户、配置全站 AI 服务，并查看平台基础统计。
 9. 未登录请求和越权请求能够被正确拦截，前端能够显示明确错误信息。
 
 ## 10.1 建议演示流程
 
-登录系统 → 创建学习计划 → 启动并完成番茄钟 → 自动生成学习记录和当天打卡数据 → 使用 AI 助手生成一条错题草稿并保存 → 查看学习统计 → 进入管理后台查看用户、资料与 AI 配置。
+登录系统 → 创建学习计划 → 启动并完成番茄钟 → 自动生成学习记录和当天打卡数据 → 使用 AI 助手创建一条错题记录 → 查看学习统计 → 进入管理后台查看用户、资料与 AI 配置。
 
 ---
 

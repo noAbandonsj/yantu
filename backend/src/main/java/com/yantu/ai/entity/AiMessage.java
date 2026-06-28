@@ -15,7 +15,5 @@ public class AiMessage {
     private String content;
     private String attachmentType;
     private String attachmentPath;
-    private String structuredType;
-    private String structuredPayload;
     private LocalDateTime createdAt;
 }

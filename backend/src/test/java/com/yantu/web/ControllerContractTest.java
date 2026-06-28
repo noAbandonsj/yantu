@@ -123,7 +123,7 @@ class ControllerContractTest {
     @Test
     void settingsRoutesUseAuthenticatedUser() throws Exception {
         when(settingService.get(2L)).thenReturn(new SystemSettingResponse(
-                List.of("数学", "英语"), "数学", "none", false, 25, "ink", "DRAFT_CONFIRM"));
+                List.of("数学", "英语"), "数学", "none", false, 25, "ink"));
 
         mockMvc.perform(get("/api/settings"))
                 .andExpect(status().isOk())
@@ -136,7 +136,7 @@ class ControllerContractTest {
     void settingsUpdateAcceptsFrontendPayload() throws Exception {
         when(settingService.save(eq(2L), any(SystemSettingRequest.class)))
                 .thenReturn(new SystemSettingResponse(List.of("数学", "英语"), "英语",
-                        "piano_spirited_away", true, 45, "night", "DRAFT_CONFIRM"));
+                        "piano_spirited_away", true, 45, "night"));
 
         mockMvc.perform(put("/api/settings")
                         .contentType("application/json")
@@ -147,8 +147,7 @@ class ControllerContractTest {
                                   "musicId": "piano_spirited_away",
                                   "musicEnabled": true,
                                   "defaultPomodoroMinutes": 45,
-                                  "theme": "night",
-                                  "aiWrongQuestionSaveMode": "DRAFT_CONFIRM"
+                                  "theme": "night"
                                 }
                                 """))
                 .andExpect(status().isOk())

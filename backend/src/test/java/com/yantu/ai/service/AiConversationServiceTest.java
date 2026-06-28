@@ -85,7 +85,6 @@ class AiConversationServiceTest {
         message.setConversationId(10L);
         message.setRole("ASSISTANT");
         message.setContent("回复");
-        message.setStructuredType("NONE");
         message.setCreatedAt(LocalDateTime.of(2026, 6, 28, 15, 0));
         when(messageMapper.selectList(any())).thenReturn(List.of(message));
 

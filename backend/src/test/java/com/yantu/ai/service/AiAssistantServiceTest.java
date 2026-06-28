@@ -1,14 +1,9 @@
 package com.yantu.ai.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yantu.ai.entity.AiConfig;
 import com.yantu.ai.entity.AiMessage;
 import com.yantu.ai.vo.AiAssistantResponse;
-import com.yantu.ai.vo.AiStructuredCard;
 import com.yantu.common.exception.BusinessException;
-import com.yantu.plan.service.PlanService;
-import com.yantu.settings.service.SystemSettingService;
-import com.yantu.wrong.service.WrongQuestionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -40,7 +35,7 @@ class AiAssistantServiceTest {
     }
 
     @Test
-    void savesAssistantMessageWithStructuredPlanCard() {
+    void savesAssistantMessageWithToolResults() {
         AiConfigService configService = mock(AiConfigService.class);
         AiConfig config = new AiConfig();
         config.setEnabled(true);
@@ -51,21 +46,17 @@ class AiAssistantServiceTest {
         when(conversationService.messageEntities(1L, 10L)).thenReturn(List.of());
         when(conversationService.saveUserMessage(eq(1L), eq(10L), anyString(), isNull(), isNull()))
                 .thenReturn(message(1L, "USER", "帮我制定计划"));
-        when(conversationService.saveAssistantMessage(eq(1L), eq(10L), anyString(), eq("PLAN_DRAFT"), anyString()))
+        when(conversationService.saveAssistantMessage(eq(1L), eq(10L), anyString()))
                 .thenReturn(message(2L, "ASSISTANT", "好的"));
         AiModelClient modelClient = mock(AiModelClient.class);
-        when(modelClient.chat(any(), anyList(), anyString(), isNull())).thenReturn("""
-                好的。
-                ```json
-                {"type":"PLAN_DRAFT","advice":"数学优先","plans":[{"title":"数学强化","subject":"数学","dailyTargetMinutes":90,"remark":"高数"}]}
-                ```
-                """);
+        when(modelClient.chat(any(), anyList(), anyString(), isNull())).thenReturn("已创建学习计划。");
         AiAssistantService service = service(configService, conversationService, modelClient);
 
         AiAssistantResponse response = service.send(1L, 10L, "帮我制定计划", null);
 
-        assertThat(response.structuredCards()).extracting(AiStructuredCard::type).contains("PLAN_DRAFT");
-        verify(conversationService).saveAssistantMessage(eq(1L), eq(10L), anyString(), eq("PLAN_DRAFT"), anyString());
+        assertThat(response.assistantMessage().content()).isEqualTo("好的");
+        assertThat(response.toolResults()).isEmpty();
+        verify(conversationService).saveAssistantMessage(eq(1L), eq(10L), anyString());
     }
 
     private AiAssistantService service(AiConfigService configService,
@@ -75,10 +66,7 @@ class AiAssistantServiceTest {
                 configService,
                 conversationService,
                 modelClient,
-                new AiStructuredOutputParser(new ObjectMapper()),
-                mock(PlanService.class),
-                mock(WrongQuestionService.class),
-                mock(SystemSettingService.class),
+                new AiToolExecutionContext(),
                 Path.of("D:/tmp/yantu-ai-test").toString()
         );
     }
@@ -90,7 +78,6 @@ class AiAssistantServiceTest {
         message.setConversationId(10L);
         message.setRole(role);
         message.setContent(content);
-        message.setStructuredType("NONE");
         message.setCreatedAt(LocalDateTime.of(2026, 6, 28, 17, 30));
         return message;
     }

@@ -47,7 +47,6 @@ class SystemSettingServiceTest {
         assertThat(response.musicEnabled()).isFalse();
         assertThat(response.defaultPomodoroMinutes()).isEqualTo(25);
         assertThat(response.theme()).isEqualTo("ink");
-        assertThat(response.aiWrongQuestionSaveMode()).isEqualTo("DRAFT_CONFIRM");
     }
 
     @Test
@@ -60,8 +59,7 @@ class SystemSettingServiceTest {
                 "piano_spirited_away",
                 true,
                 45,
-                "night",
-                "AUTO_SAVE"
+                "night"
         );
 
         SystemSettingResponse response = service.save(7L, request);
@@ -77,7 +75,6 @@ class SystemSettingServiceTest {
         assertThat(response.musicEnabled()).isTrue();
         assertThat(response.defaultPomodoroMinutes()).isEqualTo(45);
         assertThat(response.theme()).isEqualTo("night");
-        assertThat(response.aiWrongQuestionSaveMode()).isEqualTo("AUTO_SAVE");
     }
 
     @Test
@@ -105,8 +102,7 @@ class SystemSettingServiceTest {
                 "none",
                 false,
                 25,
-                "ink",
-                "DRAFT_CONFIRM"
+                "ink"
         );
 
         assertThatThrownBy(() -> service.save(1L, request))
@@ -132,24 +128,7 @@ class SystemSettingServiceTest {
                 .hasMessage("主题不存在");
     }
 
-    @Test
-    void rejectsUnknownAiWrongQuestionSaveMode() {
-        SystemSettingRequest request = new SystemSettingRequest(
-                List.of("数学"),
-                "数学",
-                "none",
-                false,
-                25,
-                "ink",
-                "DIRECT_WRITE"
-        );
-
-        assertThatThrownBy(() -> service.save(1L, request))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("AI错题保存模式不存在");
-    }
-
     private SystemSettingRequest validRequest(String musicId, String theme) {
-        return new SystemSettingRequest(List.of("数学"), "数学", musicId, false, 25, theme, "DRAFT_CONFIRM");
+        return new SystemSettingRequest(List.of("数学"), "数学", musicId, false, 25, theme);
     }
 }

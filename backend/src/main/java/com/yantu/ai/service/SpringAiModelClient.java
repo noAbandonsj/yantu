@@ -3,12 +3,11 @@ package com.yantu.ai.service;
 import com.yantu.ai.entity.AiConfig;
 import com.yantu.ai.entity.AiMessage;
 import com.yantu.common.exception.BusinessException;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
@@ -29,17 +28,19 @@ public class SpringAiModelClient implements AiModelClient {
     private static final int MAX_HISTORY_MESSAGES = 12;
     private static final String SYSTEM_PROMPT = """
             你是研途助手的学习智能体，只处理学习计划、错题整理、题目识别和学习建议。
-            当你生成学习计划时，回复中必须包含一个 json 代码块，格式为：
-            {"type":"PLAN_DRAFT","advice":"建议说明","plans":[{"title":"计划标题","subject":"科目","dailyTargetMinutes":60,"remark":"备注"}]}
-            当你识别错题时，回复中必须包含一个 json 代码块，格式为：
-            {"type":"WRONG_QUESTION_DRAFT","question":{"subject":"科目","title":"标题","content":"题干","answer":"答案","analysis":"解析","difficulty":"MEDIUM"}}
+            当用户明确要求创建、保存或整理学习计划时，调用 create_study_plan 工具。
+            当用户上传题目图片、输入题目并要求整理或保存错题时，调用 create_wrong_question 工具。
+            工具已经绑定当前登录用户，不要向用户索要 userId、角色或系统权限信息。
+            工具调用成功后，用简短自然语言说明已创建的内容。
             不要要求用户提供账号、密码、JWT、API Key 或数据库信息。
             """;
 
     private final AiConfigService configService;
+    private final AiAssistantTools aiAssistantTools;
 
-    public SpringAiModelClient(AiConfigService configService) {
+    public SpringAiModelClient(AiConfigService configService, AiAssistantTools aiAssistantTools) {
         this.configService = configService;
+        this.aiAssistantTools = aiAssistantTools;
     }
 
     @Override
@@ -50,11 +51,16 @@ public class SpringAiModelClient implements AiModelClient {
             messages.add(new SystemMessage(SYSTEM_PROMPT));
             messages.addAll(historyMessages(history));
             messages.add(userMessage(userText, imagePath));
-            ChatResponse response = model.call(new Prompt(messages));
-            if (response == null || response.getResult() == null || response.getResult().getOutput() == null) {
+            String content = ChatClient.create(model)
+                    .prompt()
+                    .messages(messages)
+                    .tools(aiAssistantTools)
+                    .call()
+                    .content();
+            if (!StringUtils.hasText(content)) {
                 throw new BusinessException(HttpStatus.BAD_GATEWAY, "AI没有返回内容");
             }
-            return response.getResult().getOutput().getText();
+            return content;
         } catch (BusinessException ex) {
             throw ex;
         } catch (Exception ex) {

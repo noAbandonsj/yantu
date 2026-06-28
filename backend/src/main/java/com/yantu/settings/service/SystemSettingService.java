@@ -24,7 +24,6 @@ public class SystemSettingService {
     private static final List<String> DEFAULT_SUBJECTS = List.of("数学", "英语", "政治", "专业课");
     private static final Set<String> MUSIC_IDS = Set.of("none", "piano_spirited_away");
     private static final Set<String> THEMES = Set.of("ink", "night", "grid", "sakura");
-    private static final Set<String> AI_WRONG_MODES = Set.of("DRAFT_CONFIRM", "AUTO_SAVE");
 
     private final SystemSettingMapper settingMapper;
     private final ObjectMapper objectMapper;
@@ -61,8 +60,7 @@ public class SystemSettingService {
                 normalized.musicId(),
                 normalized.musicEnabled(),
                 normalized.defaultPomodoroMinutes(),
-                normalized.theme(),
-                normalized.aiWrongQuestionSaveMode()
+                normalized.theme()
         );
     }
 
@@ -72,7 +70,7 @@ public class SystemSettingService {
     }
 
     private SystemSettingResponse defaults() {
-        return new SystemSettingResponse(DEFAULT_SUBJECTS, "数学", "none", false, 25, "ink", "DRAFT_CONFIRM");
+        return new SystemSettingResponse(DEFAULT_SUBJECTS, "数学", "none", false, 25, "ink");
     }
 
     private void fill(SystemSetting setting, Normalized normalized) {
@@ -82,7 +80,6 @@ public class SystemSettingService {
         setting.setMusicEnabled(normalized.musicEnabled());
         setting.setDefaultPomodoroMinutes(normalized.defaultPomodoroMinutes());
         setting.setTheme(normalized.theme());
-        setting.setAiWrongQuestionSaveMode(normalized.aiWrongQuestionSaveMode());
     }
 
     private Normalized normalize(SystemSettingRequest request) {
@@ -114,14 +111,8 @@ public class SystemSettingService {
         if (!THEMES.contains(request.theme())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "主题不存在");
         }
-        String aiWrongMode = StringUtils.hasText(request.aiWrongQuestionSaveMode())
-                ? request.aiWrongQuestionSaveMode()
-                : "DRAFT_CONFIRM";
-        if (!AI_WRONG_MODES.contains(aiWrongMode)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "AI错题保存模式不存在");
-        }
         return new Normalized(subjects, defaultSubject, request.musicId(), request.musicEnabled(),
-                request.defaultPomodoroMinutes(), request.theme(), aiWrongMode);
+                request.defaultPomodoroMinutes(), request.theme());
     }
 
     private SystemSettingResponse toResponse(SystemSetting setting) {
@@ -131,12 +122,8 @@ public class SystemSettingService {
                 : subjects.get(0);
         String musicId = MUSIC_IDS.contains(setting.getMusicId()) ? setting.getMusicId() : "none";
         boolean musicEnabled = !"none".equals(musicId) && Boolean.TRUE.equals(setting.getMusicEnabled());
-        String aiWrongMode = StringUtils.hasText(setting.getAiWrongQuestionSaveMode())
-                && AI_WRONG_MODES.contains(setting.getAiWrongQuestionSaveMode())
-                ? setting.getAiWrongQuestionSaveMode()
-                : "DRAFT_CONFIRM";
         return new SystemSettingResponse(subjects, defaultSubject, musicId,
-                musicEnabled, setting.getDefaultPomodoroMinutes(), setting.getTheme(), aiWrongMode);
+                musicEnabled, setting.getDefaultPomodoroMinutes(), setting.getTheme());
     }
 
     private String writeSubjects(List<String> subjects) {
@@ -158,7 +145,6 @@ public class SystemSettingService {
     }
 
     private record Normalized(List<String> subjects, String defaultSubject, String musicId,
-                              Boolean musicEnabled, Integer defaultPomodoroMinutes, String theme,
-                              String aiWrongQuestionSaveMode) {
+                              Boolean musicEnabled, Integer defaultPomodoroMinutes, String theme) {
     }
 }

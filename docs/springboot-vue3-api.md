@@ -59,8 +59,6 @@ Authorization: Bearer <accessToken>
 - `POST /api/ai/conversations`
 - `GET /api/ai/conversations/{id}/messages`
 - `POST /api/ai/conversations/{id}/messages`
-- `POST /api/ai/plan-drafts/save`
-- `POST /api/ai/wrong-question-drafts/save`
 - `GET /api/admin/dashboard`
 - `PATCH /api/admin/users/{id}/status`
 - `PATCH /api/admin/resources/{id}/status`
@@ -230,8 +228,7 @@ Authorization: Bearer <accessToken>
   "musicId": "none",
   "musicEnabled": false,
   "defaultPomodoroMinutes": 25,
-  "theme": "ink",
-  "aiWrongQuestionSaveMode": "DRAFT_CONFIRM"
+  "theme": "ink"
 }
 ```
 
@@ -248,18 +245,18 @@ Authorization: Bearer <accessToken>
   "musicId": "piano_spirited_away",
   "musicEnabled": true,
   "defaultPomodoroMinutes": 45,
-  "theme": "night",
-  "aiWrongQuestionSaveMode": "DRAFT_CONFIRM"
+  "theme": "night"
 }
 ```
 
 校验规则：`subjects` 至少 1 项；单个科目最长 30；`defaultSubject` 必须在 `subjects`
 中；`musicId` 为 `none/piano_spirited_away`；`theme` 为 `ink/night/grid/sakura`；
-`defaultPomodoroMinutes` 为 1-180；`aiWrongQuestionSaveMode` 为 `DRAFT_CONFIRM/AUTO_SAVE`。
+`defaultPomodoroMinutes` 为 1-180。
 
 ## AI 助手
 
 AI 助手由管理员统一配置模型服务，学生和管理员共用同一个对话入口。所有会话和消息都按当前 JWT 用户隔离。
+AI 使用 Spring AI `@Tool` 执行学习计划和错题创建工具，工具执行时由后端绑定当前 JWT 用户，前端不传 `userId`。
 
 ### GET /api/ai/conversations
 
@@ -300,11 +297,9 @@ AI 助手由管理员统一配置模型服务，学生和管理员共用同一�
 {
   "id": 10,
   "role": "ASSISTANT",
-  "content": "已整理为计划草稿。",
+  "content": "已创建学习计划。",
   "attachmentType": null,
   "attachmentPath": null,
-  "structuredType": "PLAN_DRAFT",
-  "structuredPayload": "{\"type\":\"PLAN_DRAFT\",\"plans\":[]}",
   "createdAt": "2026-06-28T10:05:00"
 }
 ```
@@ -329,67 +324,20 @@ AI 助手由管理员统一配置模型服务，学生和管理员共用同一�
   "assistantMessage": {
     "id": 11,
     "role": "ASSISTANT",
-    "content": "已生成错题草稿。",
-    "structuredType": "WRONG_QUESTION_DRAFT",
-    "structuredPayload": "{\"type\":\"WRONG_QUESTION_DRAFT\"}",
+    "content": "已为你创建错题记录。",
     "createdAt": "2026-06-28T10:06:00"
   },
-  "structuredCards": [
+  "toolResults": [
     {
-      "type": "WRONG_QUESTION_DRAFT",
-      "payload": {},
-      "missingFields": []
-    }
-  ],
-  "autoSavedResults": []
-}
-```
-
-当 AI 未启用或配置不完整时返回 400，错误消息分别为 `AI暂不可用` 或 `AI配置不完整`。
-
-### POST /api/ai/plan-drafts/save
-
-将 AI 生成并由用户确认/编辑后的计划草稿保存为学习计划。
-
-请求体：
-
-```json
-{
-  "conversationId": 1,
-  "assistantMessageId": 11,
-  "plans": [
-    {
-      "title": "数学强化",
+      "id": 12,
       "subject": "数学",
-      "dailyTargetMinutes": 90,
-      "remark": "高数与线代交替"
+      "title": "极限题"
     }
   ]
 }
 ```
 
-响应为保存后的 `PlanResponse[]`。后端会校验 `conversationId` 和 `assistantMessageId` 属于当前用户。
-
-### POST /api/ai/wrong-question-drafts/save
-
-将 AI 生成并由用户确认/编辑后的错题草稿保存为错题。
-
-请求体：
-
-```json
-{
-  "conversationId": 1,
-  "assistantMessageId": 11,
-  "subject": "数学",
-  "title": "极限题",
-  "content": "题目内容",
-  "answer": "参考答案",
-  "analysis": "解析",
-  "difficulty": "MEDIUM"
-}
-```
-
-响应为保存后的 `WrongQuestionResponse`。如果同一会话中存在用户上传图片，保存错题时会复用该图片路径。
+当 AI 未启用或配置不完整时返回 400，错误消息分别为 `AI暂不可用` 或 `AI配置不完整`。
 
 ## 管理后台 AI 配置
 

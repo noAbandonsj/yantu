@@ -68,15 +68,12 @@ public class AiConversationService {
     @Transactional
     public AiMessage saveUserMessage(Long userId, Long conversationId, String content,
                                      String attachmentType, String attachmentPath) {
-        return saveMessage(userId, conversationId, "USER", content, attachmentType, attachmentPath,
-                "NONE", null);
+        return saveMessage(userId, conversationId, "USER", content, attachmentType, attachmentPath);
     }
 
     @Transactional
-    public AiMessage saveAssistantMessage(Long userId, Long conversationId, String content,
-                                          String structuredType, String structuredPayload) {
-        return saveMessage(userId, conversationId, "ASSISTANT", content, null, null,
-                StringUtils.hasText(structuredType) ? structuredType : "NONE", structuredPayload);
+    public AiMessage saveAssistantMessage(Long userId, Long conversationId, String content) {
+        return saveMessage(userId, conversationId, "ASSISTANT", content, null, null);
     }
 
     public AiMessage requireOwnedMessage(Long userId, Long conversationId, Long messageId) {
@@ -101,8 +98,7 @@ public class AiConversationService {
     }
 
     private AiMessage saveMessage(Long userId, Long conversationId, String role, String content,
-                                  String attachmentType, String attachmentPath,
-                                  String structuredType, String structuredPayload) {
+                                  String attachmentType, String attachmentPath) {
         AiConversation conversation = requireOwnedConversation(userId, conversationId);
         AiMessage message = new AiMessage();
         message.setConversationId(conversationId);
@@ -111,8 +107,6 @@ public class AiConversationService {
         message.setContent(content);
         message.setAttachmentType(attachmentType);
         message.setAttachmentPath(attachmentPath);
-        message.setStructuredType(structuredType);
-        message.setStructuredPayload(structuredPayload);
         message.setCreatedAt(LocalDateTime.now());
         messageMapper.insert(message);
         conversation.setUpdatedAt(LocalDateTime.now());
@@ -135,7 +129,6 @@ public class AiConversationService {
 
     private AiMessageResponse toResponse(AiMessage message) {
         return new AiMessageResponse(message.getId(), message.getRole(), message.getContent(),
-                message.getAttachmentType(), message.getAttachmentPath(), message.getStructuredType(),
-                message.getStructuredPayload(), message.getCreatedAt());
+                message.getAttachmentType(), message.getAttachmentPath(), message.getCreatedAt());
     }
 }

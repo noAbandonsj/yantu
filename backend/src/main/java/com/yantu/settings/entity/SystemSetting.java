@@ -16,7 +16,6 @@ public class SystemSetting {
     private Boolean musicEnabled;
     private Integer defaultPomodoroMinutes;
     private String theme;
-    private String aiWrongQuestionSaveMode;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

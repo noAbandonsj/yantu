@@ -30,15 +30,13 @@ CREATE TABLE system_setting (
   music_enabled TINYINT(1) NOT NULL DEFAULT 0,
   default_pomodoro_minutes INT NOT NULL DEFAULT 25,
   theme VARCHAR(30) NOT NULL DEFAULT 'ink',
-  ai_wrong_question_save_mode VARCHAR(30) NOT NULL DEFAULT 'DRAFT_CONFIRM',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uk_system_setting_user (user_id),
   CONSTRAINT fk_system_setting_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
   CONSTRAINT ck_system_setting_pomodoro CHECK (default_pomodoro_minutes BETWEEN 1 AND 180),
   CONSTRAINT ck_system_setting_music CHECK (music_id IN ('none','piano_spirited_away')),
-  CONSTRAINT ck_system_setting_theme CHECK (theme IN ('ink','night','grid','sakura')),
-  CONSTRAINT ck_system_setting_ai_wrong_mode CHECK (ai_wrong_question_save_mode IN ('DRAFT_CONFIRM','AUTO_SAVE'))
+  CONSTRAINT ck_system_setting_theme CHECK (theme IN ('ink','night','grid','sakura'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE ai_config (
@@ -79,13 +77,10 @@ CREATE TABLE ai_message (
   content TEXT NULL,
   attachment_type VARCHAR(30) NULL,
   attachment_path VARCHAR(255) NULL,
-  structured_type VARCHAR(40) NOT NULL DEFAULT 'NONE',
-  structured_payload JSON NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_ai_message_conversation FOREIGN KEY (conversation_id) REFERENCES ai_conversation(id) ON DELETE CASCADE,
   CONSTRAINT fk_ai_message_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
   CONSTRAINT ck_ai_message_role CHECK (role IN ('USER','ASSISTANT','SYSTEM')),
-  CONSTRAINT ck_ai_message_structured_type CHECK (structured_type IN ('NONE','PLAN_DRAFT','WRONG_QUESTION_DRAFT')),
   KEY idx_ai_message_conversation_time (conversation_id, created_at),
   KEY idx_ai_message_user_time (user_id, created_at)
 ) ENGINE=InnoDB;
