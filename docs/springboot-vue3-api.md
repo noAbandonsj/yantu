@@ -55,9 +55,18 @@ Authorization: Bearer <accessToken>
 - `GET /api/statistics/plans`
 - `GET /api/settings`
 - `PUT /api/settings`
+- `GET /api/ai/conversations`
+- `POST /api/ai/conversations`
+- `GET /api/ai/conversations/{id}/messages`
+- `POST /api/ai/conversations/{id}/messages`
+- `POST /api/ai/plan-drafts/save`
+- `POST /api/ai/wrong-question-drafts/save`
 - `GET /api/admin/dashboard`
 - `PATCH /api/admin/users/{id}/status`
 - `PATCH /api/admin/resources/{id}/status`
+- `GET /api/admin/ai-config`
+- `PUT /api/admin/ai-config`
+- `POST /api/admin/ai-config/test`
 
 > 上述清单反映后端已落地接口。前端 Vue 3 工程（`frontend/`）按此契约对接，未实现的
 > 后端接口前端会以约定的请求/响应结构先行编码，待后端补齐后自动连通。
@@ -221,7 +230,8 @@ Authorization: Bearer <accessToken>
   "musicId": "none",
   "musicEnabled": false,
   "defaultPomodoroMinutes": 25,
-  "theme": "ink"
+  "theme": "ink",
+  "aiWrongQuestionSaveMode": "DRAFT_CONFIRM"
 }
 ```
 
@@ -238,10 +248,200 @@ Authorization: Bearer <accessToken>
   "musicId": "piano_spirited_away",
   "musicEnabled": true,
   "defaultPomodoroMinutes": 45,
-  "theme": "night"
+  "theme": "night",
+  "aiWrongQuestionSaveMode": "DRAFT_CONFIRM"
 }
 ```
 
 校验规则：`subjects` 至少 1 项；单个科目最长 30；`defaultSubject` 必须在 `subjects`
 中；`musicId` 为 `none/piano_spirited_away`；`theme` 为 `ink/night/grid/sakura`；
-`defaultPomodoroMinutes` 为 1-180。
+`defaultPomodoroMinutes` 为 1-180；`aiWrongQuestionSaveMode` 为 `DRAFT_CONFIRM/AUTO_SAVE`。
+
+## AI 助手
+
+AI 助手由管理员统一配置模型服务，学生和管理员共用同一个对话入口。所有会话和消息都按当前 JWT 用户隔离。
+
+### GET /api/ai/conversations
+
+读取当前登录用户的 AI 会话列表，按最近更新时间倒序。
+
+响应 `data[]`：
+
+```json
+{
+  "id": 1,
+  "title": "新的 AI 会话",
+  "createdAt": "2026-06-28T10:00:00",
+  "updatedAt": "2026-06-28T10:05:00"
+}
+```
+
+### POST /api/ai/conversations
+
+创建当前登录用户的 AI 会话。
+
+请求体：
+
+```json
+{
+  "title": "数学计划"
+}
+```
+
+`title` 可为空，后端使用默认标题。
+
+### GET /api/ai/conversations/{id}/messages
+
+读取当前登录用户某个 AI 会话的消息列表。只能读取自己的会话。
+
+响应 `data[]`：
+
+```json
+{
+  "id": 10,
+  "role": "ASSISTANT",
+  "content": "已整理为计划草稿。",
+  "attachmentType": null,
+  "attachmentPath": null,
+  "structuredType": "PLAN_DRAFT",
+  "structuredPayload": "{\"type\":\"PLAN_DRAFT\",\"plans\":[]}",
+  "createdAt": "2026-06-28T10:05:00"
+}
+```
+
+### POST /api/ai/conversations/{id}/messages
+
+向 AI 会话发送消息。请求类型为 `multipart/form-data`。
+
+表单字段：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| content | string | 否 | 用户文字，最长 1000 |
+| image | file | 否 | 题目图片，仅 `jpg/jpeg/png/webp` |
+
+`content` 和 `image` 至少提供一个。图片大小不能超过管理员 AI 配置中的 `maxImageSizeMb`。
+
+响应 `data`：
+
+```json
+{
+  "assistantMessage": {
+    "id": 11,
+    "role": "ASSISTANT",
+    "content": "已生成错题草稿。",
+    "structuredType": "WRONG_QUESTION_DRAFT",
+    "structuredPayload": "{\"type\":\"WRONG_QUESTION_DRAFT\"}",
+    "createdAt": "2026-06-28T10:06:00"
+  },
+  "structuredCards": [
+    {
+      "type": "WRONG_QUESTION_DRAFT",
+      "payload": {},
+      "missingFields": []
+    }
+  ],
+  "autoSavedResults": []
+}
+```
+
+当 AI 未启用或配置不完整时返回 400，错误消息分别为 `AI暂不可用` 或 `AI配置不完整`。
+
+### POST /api/ai/plan-drafts/save
+
+将 AI 生成并由用户确认/编辑后的计划草稿保存为学习计划。
+
+请求体：
+
+```json
+{
+  "conversationId": 1,
+  "assistantMessageId": 11,
+  "plans": [
+    {
+      "title": "数学强化",
+      "subject": "数学",
+      "dailyTargetMinutes": 90,
+      "remark": "高数与线代交替"
+    }
+  ]
+}
+```
+
+响应为保存后的 `PlanResponse[]`。后端会校验 `conversationId` 和 `assistantMessageId` 属于当前用户。
+
+### POST /api/ai/wrong-question-drafts/save
+
+将 AI 生成并由用户确认/编辑后的错题草稿保存为错题。
+
+请求体：
+
+```json
+{
+  "conversationId": 1,
+  "assistantMessageId": 11,
+  "subject": "数学",
+  "title": "极限题",
+  "content": "题目内容",
+  "answer": "参考答案",
+  "analysis": "解析",
+  "difficulty": "MEDIUM"
+}
+```
+
+响应为保存后的 `WrongQuestionResponse`。如果同一会话中存在用户上传图片，保存错题时会复用该图片路径。
+
+## 管理后台 AI 配置
+
+以下接口仅管理员可访问。AI 配置为全站唯一配置，API Key 仅加密保存，读取时只返回掩码。
+
+### GET /api/admin/ai-config
+
+读取当前全站 AI 配置。
+
+响应 `data`：
+
+```json
+{
+  "enabled": true,
+  "provider": "OPENAI_COMPATIBLE",
+  "baseUrl": "https://api.openai.com/v1",
+  "apiKeyMask": "sk-****abcd",
+  "textModel": "gpt-4.1-mini",
+  "visionModel": "gpt-4.1-mini",
+  "timeoutSeconds": 60,
+  "maxImageSizeMb": 5
+}
+```
+
+### PUT /api/admin/ai-config
+
+保存全站 AI 配置。`apiKey` 留空时保留已保存密钥。
+
+请求体：
+
+```json
+{
+  "enabled": true,
+  "provider": "OPENAI_COMPATIBLE",
+  "baseUrl": "https://api.openai.com/v1",
+  "apiKey": "sk-...",
+  "textModel": "gpt-4.1-mini",
+  "visionModel": "gpt-4.1-mini",
+  "timeoutSeconds": 60,
+  "maxImageSizeMb": 5
+}
+```
+
+校验规则：`provider` 仅支持 `OPENAI_COMPATIBLE`；启用时 `baseUrl`、API Key 或已有密钥、`textModel`、
+`visionModel` 必须完整；`timeoutSeconds` 范围 5-180；`maxImageSizeMb` 范围 1-20。
+
+### POST /api/admin/ai-config/test
+
+使用当前已保存且启用的 AI 配置进行一次连通性测试。
+
+响应 `data`：
+
+```json
+true
+```

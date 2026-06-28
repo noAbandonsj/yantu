@@ -1,6 +1,6 @@
 # AI 助手 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 引入 Spring AI，新增统一 AI 助手、管理员 AI 配置、AI 对话历史、AI 生成计划草稿和图片识别错题草稿。
 
@@ -81,7 +81,7 @@ Docs:
 - Modify: `backend/src/main/resources/db/schema.sql`
 - Test: `mvn -f backend/pom.xml test`
 
-- [ ] **Step 1: Add Spring AI dependency management and OpenAI starter**
+- [x] **Step 1: Add Spring AI dependency management and OpenAI starter**
 
 In `backend/pom.xml`, add the property:
 
@@ -114,7 +114,7 @@ Add this dependency:
 </dependency>
 ```
 
-- [ ] **Step 2: Add non-secret AI encryption setting**
+- [x] **Step 2: Add non-secret AI encryption setting**
 
 In `backend/src/main/resources/application.yml`, add under existing `yantu:` settings:
 
@@ -126,7 +126,7 @@ yantu:
 
 If the file already has a `yantu:` block, merge this into it instead of creating a duplicate root.
 
-- [ ] **Step 3: Extend schema**
+- [x] **Step 3: Extend schema**
 
 In `backend/src/main/resources/db/schema.sql`, add `ai_wrong_question_save_mode` to `system_setting`:
 
@@ -193,7 +193,7 @@ CREATE TABLE ai_message (
 ) ENGINE=InnoDB;
 ```
 
-- [ ] **Step 4: Run dependency and test verification**
+- [x] **Step 4: Run dependency and test verification**
 
 Run:
 
@@ -203,7 +203,7 @@ mvn -f backend/pom.xml test
 
 Expected: build succeeds. If dependency resolution fails because Spring AI `1.0.9` conflicts with Spring Boot `3.3.2`, stop and update this plan before implementation; do not silently upgrade Spring Boot because `AGENTS.md` requires Spring Boot `3.3.2`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add backend/pom.xml backend/src/main/resources/application.yml backend/src/main/resources/db/schema.sql
@@ -223,7 +223,7 @@ git commit -m "feat(ai): add spring ai schema foundation"
 - Test: `backend/src/test/java/com/yantu/settings/service/SystemSettingServiceTest.java`
 - Test: `backend/src/test/java/com/yantu/wrong/service/WrongQuestionServiceTest.java`
 
-- [ ] **Step 1: Write failing system setting tests**
+- [x] **Step 1: Write failing system setting tests**
 
 Add tests in `SystemSettingServiceTest`:
 
@@ -253,7 +253,7 @@ void rejectsUnknownAiWrongQuestionSaveMode() {
 }
 ```
 
-- [ ] **Step 2: Run setting tests red**
+- [x] **Step 2: Run setting tests red**
 
 Run:
 
@@ -263,7 +263,7 @@ mvn -f backend/pom.xml -Dtest=SystemSettingServiceTest test
 
 Expected: compilation fails because `aiWrongQuestionSaveMode` is not yet in request/response.
 
-- [ ] **Step 3: Implement setting field**
+- [x] **Step 3: Implement setting field**
 
 Add `aiWrongQuestionSaveMode` to `SystemSetting`, `SystemSettingRequest`, and `SystemSettingResponse`.
 
@@ -292,7 +292,7 @@ if (!AI_WRONG_MODES.contains(aiWrongMode)) {
 
 Extend `Normalized` with `String aiWrongQuestionSaveMode`, set it in `fill`, and return it from `save`/`toResponse`.
 
-- [ ] **Step 4: Write failing AI wrong question helper test**
+- [x] **Step 4: Write failing AI wrong question helper test**
 
 Add tests in `WrongQuestionServiceTest`:
 
@@ -309,7 +309,7 @@ void createFromAiReusesExistingImageUrl() {
 }
 ```
 
-- [ ] **Step 5: Run wrong question tests red**
+- [x] **Step 5: Run wrong question tests red**
 
 Run:
 
@@ -319,7 +319,7 @@ mvn -f backend/pom.xml -Dtest=WrongQuestionServiceTest test
 
 Expected: compilation fails because `createFromAi` is missing.
 
-- [ ] **Step 6: Implement AI wrong question helper**
+- [x] **Step 6: Implement AI wrong question helper**
 
 Add:
 
@@ -340,7 +340,7 @@ public WrongQuestionResponse createFromAi(Long userId, WrongQuestionRequest requ
 }
 ```
 
-- [ ] **Step 7: Run focused tests green**
+- [x] **Step 7: Run focused tests green**
 
 Run:
 
@@ -350,7 +350,7 @@ mvn -f backend/pom.xml -Dtest=SystemSettingServiceTest,WrongQuestionServiceTest 
 
 Expected: all selected tests pass.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```powershell
 git add backend/src/main/java/com/yantu/settings backend/src/main/java/com/yantu/wrong backend/src/test/java/com/yantu/settings/service/SystemSettingServiceTest.java backend/src/test/java/com/yantu/wrong/service/WrongQuestionServiceTest.java
@@ -372,7 +372,7 @@ git commit -m "feat(ai): add user ai preferences"
 - Test: `backend/src/test/java/com/yantu/ai/service/AiKeyCipherTest.java`
 - Test: `backend/src/test/java/com/yantu/ai/service/AiConfigServiceTest.java`
 
-- [ ] **Step 1: Write failing cipher tests**
+- [x] **Step 1: Write failing cipher tests**
 
 Create `AiKeyCipherTest`:
 
@@ -407,7 +407,7 @@ class AiKeyCipherTest {
 }
 ```
 
-- [ ] **Step 2: Implement `AiKeyCipher`**
+- [x] **Step 2: Implement `AiKeyCipher`**
 
 Use AES-GCM with a 12-byte IV and Base64 payload:
 
@@ -438,7 +438,7 @@ private SecretKeySpec key() {
 }
 ```
 
-- [ ] **Step 3: Write failing config service tests**
+- [x] **Step 3: Write failing config service tests**
 
 Create `AiConfigServiceTest` with MyBatis mapper mocks:
 
@@ -479,7 +479,7 @@ void returnsMaskedConfigOnly() {
 }
 ```
 
-- [ ] **Step 4: Implement config entity, mapper, DTO, VO, and service**
+- [x] **Step 4: Implement config entity, mapper, DTO, VO, and service**
 
 Use `@TableName("ai_config")` on `AiConfig`. Fields match `schema.sql`.
 
@@ -508,7 +508,7 @@ public record AiConfigResponse(Boolean enabled, String provider, String baseUrl,
 - timeout defaults to 60 and must be 5-180.
 - max image size defaults to 5 and must be 1-20.
 
-- [ ] **Step 4.1: Add runtime config helpers**
+- [x] **Step 4.1: Add runtime config helpers**
 
 Add:
 
@@ -530,7 +530,7 @@ public AiConfig requireEnabled() {
 
 Add `String apiKey(AiConfig config)` that decrypts `config.getApiKeyCipher()` through `AiKeyCipher`.
 
-- [ ] **Step 5: Implement admin controller**
+- [x] **Step 5: Implement admin controller**
 
 Create `AdminAiConfigController`:
 
@@ -566,7 +566,7 @@ The existing security config protects `/api/admin/**` for admins; if it does not
 
 `AiConfigService.testCurrentConfig()` calls `requireEnabled()` first and delegates to `AiModelClient.test(config)`. Wire this by injecting `ObjectProvider<AiModelClient>` into `AiConfigService`, or keep test implementation in `AdminAiConfigController` by injecting both `AiConfigService` and `AiModelClient`. Use the latter if it avoids a circular dependency.
 
-- [ ] **Step 6: Run tests**
+- [x] **Step 6: Run tests**
 
 Run:
 
@@ -577,7 +577,7 @@ mvn -f backend/pom.xml test
 
 Expected: focused tests and full backend suite pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```powershell
 git add backend/src/main/java/com/yantu/ai backend/src/test/java/com/yantu/ai
@@ -598,7 +598,7 @@ git commit -m "feat(ai): add admin model configuration"
 - Create: `backend/src/main/java/com/yantu/ai/service/AiConversationService.java`
 - Test: `backend/src/test/java/com/yantu/ai/service/AiConversationServiceTest.java`
 
-- [ ] **Step 1: Write failing conversation tests**
+- [x] **Step 1: Write failing conversation tests**
 
 Create tests:
 
@@ -631,7 +631,7 @@ void rejectsMessagesForOtherUsersConversation() {
 }
 ```
 
-- [ ] **Step 2: Implement entities, mappers, service**
+- [x] **Step 2: Implement entities, mappers, service**
 
 `AiConversationService` methods:
 
@@ -646,7 +646,7 @@ public AiMessage requireOwnedMessage(Long userId, Long conversationId, Long mess
 
 Every query must filter by `user_id`.
 
-- [ ] **Step 3: Run focused tests**
+- [x] **Step 3: Run focused tests**
 
 ```powershell
 mvn -f backend/pom.xml -Dtest=AiConversationServiceTest test
@@ -654,7 +654,7 @@ mvn -f backend/pom.xml -Dtest=AiConversationServiceTest test
 
 Expected: pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add backend/src/main/java/com/yantu/ai/entity backend/src/main/java/com/yantu/ai/mapper backend/src/main/java/com/yantu/ai/vo backend/src/main/java/com/yantu/ai/service/AiConversationService.java backend/src/test/java/com/yantu/ai/service/AiConversationServiceTest.java
@@ -672,7 +672,7 @@ git commit -m "feat(ai): persist assistant conversations"
 - Create: `backend/src/main/java/com/yantu/ai/vo/AiStructuredCard.java`
 - Test: `backend/src/test/java/com/yantu/ai/service/AiStructuredOutputParserTest.java`
 
-- [ ] **Step 1: Write parser tests**
+- [x] **Step 1: Write parser tests**
 
 Create tests:
 
@@ -701,7 +701,7 @@ void returnsEmptyCardsForInvalidJson() {
 }
 ```
 
-- [ ] **Step 2: Implement parser**
+- [x] **Step 2: Implement parser**
 
 `AiStructuredOutputParser.parse(String text)`:
 
@@ -718,7 +718,7 @@ public record AiStructuredCard(String type, JsonNode payload, List<String> missi
 }
 ```
 
-- [ ] **Step 3: Define model client interface**
+- [x] **Step 3: Define model client interface**
 
 Create:
 
@@ -731,7 +731,7 @@ public interface AiModelClient {
 
 `SpringAiModelClient` uses Spring AI OpenAI-compatible classes. The implementation builds a model client from database config per call. It must pass only user content, safe system prompt, and optional image bytes to the model.
 
-- [ ] **Step 4: Run parser tests**
+- [x] **Step 4: Run parser tests**
 
 ```powershell
 mvn -f backend/pom.xml -Dtest=AiStructuredOutputParserTest test
@@ -739,7 +739,7 @@ mvn -f backend/pom.xml -Dtest=AiStructuredOutputParserTest test
 
 Expected: pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add backend/src/main/java/com/yantu/ai/service/AiModelClient.java backend/src/main/java/com/yantu/ai/service/SpringAiModelClient.java backend/src/main/java/com/yantu/ai/service/AiStructuredOutputParser.java backend/src/main/java/com/yantu/ai/vo/AiStructuredCard.java backend/src/test/java/com/yantu/ai/service/AiStructuredOutputParserTest.java
@@ -759,7 +759,7 @@ git commit -m "feat(ai): add model client and output parsing"
 - Create: `backend/src/main/java/com/yantu/ai/controller/AiAssistantController.java`
 - Test: `backend/src/test/java/com/yantu/ai/service/AiAssistantServiceTest.java`
 
-- [ ] **Step 1: Write assistant service tests**
+- [x] **Step 1: Write assistant service tests**
 
 Add tests:
 
@@ -792,7 +792,7 @@ void savesAssistantMessageWithStructuredPlanCard() {
 }
 ```
 
-- [ ] **Step 2: Implement assistant send flow**
+- [x] **Step 2: Implement assistant send flow**
 
 `AiAssistantService.send(Long userId, Long conversationId, String content, MultipartFile image)`:
 
@@ -808,7 +808,7 @@ void savesAssistantMessageWithStructuredPlanCard() {
 
 Allowed image extensions: `jpg`, `jpeg`, `png`, `webp`. Oversized images must compare `image.getSize()` against `config.maxImageSizeMb()`.
 
-- [ ] **Step 3: Implement save plan draft**
+- [x] **Step 3: Implement save plan draft**
 
 `AiAssistantService.savePlanDraft(Long userId, AiPlanDraftSaveRequest request)`:
 
@@ -821,7 +821,7 @@ planService.create(userId, new PlanRequest(title, subject, dailyTargetMinutes, r
 
 - Return saved `PlanResponse` list.
 
-- [ ] **Step 4: Implement save wrong question draft**
+- [x] **Step 4: Implement save wrong question draft**
 
 `AiAssistantService.saveWrongQuestionDraft(Long userId, AiWrongQuestionDraftSaveRequest request)`:
 
@@ -833,7 +833,7 @@ planService.create(userId, new PlanRequest(title, subject, dailyTargetMinutes, r
 wrongQuestionService.createFromAi(userId, new WrongQuestionRequest(subject, title, content, answer, analysis, difficulty), imageUrl);
 ```
 
-- [ ] **Step 5: Implement controller**
+- [x] **Step 5: Implement controller**
 
 Routes:
 
@@ -848,7 +848,7 @@ POST /api/ai/wrong-question-drafts/save
 
 Use `@AuthenticationPrincipal LoginUser user` in every method and pass `user.id()`.
 
-- [ ] **Step 6: Run focused and full backend tests**
+- [x] **Step 6: Run focused and full backend tests**
 
 ```powershell
 mvn -f backend/pom.xml -Dtest=AiAssistantServiceTest test
@@ -857,7 +857,7 @@ mvn -f backend/pom.xml test
 
 Expected: all pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```powershell
 git add backend/src/main/java/com/yantu/ai backend/src/test/java/com/yantu/ai/service/AiAssistantServiceTest.java
@@ -875,7 +875,7 @@ git commit -m "feat(ai): add assistant workflow"
 - Modify: `frontend/src/router/index.ts`
 - Modify: `frontend/src/layouts/MainLayout.vue`
 
-- [ ] **Step 1: Add AI API client**
+- [x] **Step 1: Add AI API client**
 
 Create `frontend/src/api/ai.ts`:
 
@@ -941,7 +941,7 @@ export const saveAdminAiConfig = (payload: AiConfig & { apiKey?: string }) => un
 export const testAdminAiConfig = () => unwrap(http.post('/admin/ai-config/test'))
 ```
 
-- [ ] **Step 2: Add settings and wrong question types**
+- [x] **Step 2: Add settings and wrong question types**
 
 In `frontend/src/api/settings.ts`, add:
 
@@ -951,7 +951,7 @@ export type AiWrongQuestionSaveMode = 'DRAFT_CONFIRM' | 'AUTO_SAVE'
 
 Add `aiWrongQuestionSaveMode: AiWrongQuestionSaveMode` to request/response types and default payloads.
 
-- [ ] **Step 3: Add routes**
+- [x] **Step 3: Add routes**
 
 In `frontend/src/router/index.ts`, add authenticated route:
 
@@ -974,7 +974,7 @@ Add admin route:
 }
 ```
 
-- [ ] **Step 4: Add navigation**
+- [x] **Step 4: Add navigation**
 
 In `MainLayout.vue`, import an icon:
 
@@ -994,7 +994,7 @@ Add admin submenu item:
 <el-menu-item index="/admin/ai-config">AI 配置</el-menu-item>
 ```
 
-- [ ] **Step 5: Build frontend**
+- [x] **Step 5: Build frontend**
 
 ```powershell
 cd frontend
@@ -1003,7 +1003,7 @@ npm run build
 
 Expected: TypeScript and Vite build pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add frontend/src/api/ai.ts frontend/src/api/settings.ts frontend/src/stores/settings.ts frontend/src/api/wrongQuestions.ts frontend/src/router/index.ts frontend/src/layouts/MainLayout.vue
@@ -1017,7 +1017,7 @@ git commit -m "feat(ai): add frontend api and routes"
 **Files:**
 - Create: `frontend/src/views/ai/AiAssistantView.vue`
 
-- [ ] **Step 1: Create assistant page component**
+- [x] **Step 1: Create assistant page component**
 
 Implement a single-page conversational workspace with:
 
@@ -1037,7 +1037,7 @@ Use Element Plus components:
 <el-button type="primary" :icon="Position" :loading="sending" @click="send">发送</el-button>
 ```
 
-- [ ] **Step 2: Add plan draft card**
+- [x] **Step 2: Add plan draft card**
 
 Render `PLAN_DRAFT` payload as editable rows:
 
@@ -1051,7 +1051,7 @@ Render `PLAN_DRAFT` payload as editable rows:
 <el-button type="primary" @click="savePlanDraft(card)">保存计划</el-button>
 ```
 
-- [ ] **Step 3: Add wrong question draft card**
+- [x] **Step 3: Add wrong question draft card**
 
 Render `WRONG_QUESTION_DRAFT` as editable fields:
 
@@ -1073,7 +1073,7 @@ Render `WRONG_QUESTION_DRAFT` as editable fields:
 <el-button type="primary" @click="saveWrongQuestionDraft(card)">保存错题</el-button>
 ```
 
-- [ ] **Step 4: Add empty/error/loading states**
+- [x] **Step 4: Add empty/error/loading states**
 
 Required states:
 
@@ -1082,7 +1082,7 @@ Required states:
 - sending: disable send button.
 - image selected: show file name and clear button.
 
-- [ ] **Step 5: Build frontend**
+- [x] **Step 5: Build frontend**
 
 ```powershell
 cd frontend
@@ -1091,7 +1091,7 @@ npm run build
 
 Expected: pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add frontend/src/views/ai/AiAssistantView.vue
@@ -1106,7 +1106,7 @@ git commit -m "feat(ai): add assistant page"
 - Create: `frontend/src/views/admin/AdminAiConfigView.vue`
 - Modify: `frontend/src/views/settings/SystemSettingsView.vue`
 
-- [ ] **Step 1: Create admin config view**
+- [x] **Step 1: Create admin config view**
 
 Page structure:
 
@@ -1126,7 +1126,7 @@ Page structure:
 </el-form>
 ```
 
-- [ ] **Step 2: Add user AI preference control**
+- [x] **Step 2: Add user AI preference control**
 
 In `SystemSettingsView.vue`, add a compact settings block:
 
@@ -1141,7 +1141,7 @@ In `SystemSettingsView.vue`, add a compact settings block:
 
 Default must be `DRAFT_CONFIRM`.
 
-- [ ] **Step 3: Build frontend**
+- [x] **Step 3: Build frontend**
 
 ```powershell
 cd frontend
@@ -1150,7 +1150,7 @@ npm run build
 
 Expected: pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add frontend/src/views/admin/AdminAiConfigView.vue frontend/src/views/settings/SystemSettingsView.vue
@@ -1166,7 +1166,7 @@ git commit -m "feat(ai): add ai configuration screens"
 - Modify: `docs/研途助手_需求与技术设计说明书_SpringBoot_Vue3.md`
 - Modify: `docs/superpowers/plans/2026-06-28-ai-assistant.md`
 
-- [ ] **Step 1: Update API docs**
+- [x] **Step 1: Update API docs**
 
 Add endpoints to `docs/springboot-vue3-api.md` implemented API list:
 
@@ -1184,7 +1184,7 @@ Add endpoints to `docs/springboot-vue3-api.md` implemented API list:
 
 Document request/response shapes for AI assistant, admin AI config, and settings `aiWrongQuestionSaveMode`.
 
-- [ ] **Step 2: Update product design docs**
+- [x] **Step 2: Update product design docs**
 
 In `docs/研途助手_需求与技术设计说明书_SpringBoot_Vue3.md`, add:
 
@@ -1194,7 +1194,7 @@ In `docs/研途助手_需求与技术设计说明书_SpringBoot_Vue3.md`, add:
 - AI can generate plan drafts and wrong question drafts.
 - Admin config is global; users only set wrong-question save mode.
 
-- [ ] **Step 3: Run full backend verification**
+- [x] **Step 3: Run full backend verification**
 
 ```powershell
 mvn -f backend/pom.xml test
@@ -1202,7 +1202,7 @@ mvn -f backend/pom.xml test
 
 Expected: all backend tests pass.
 
-- [ ] **Step 4: Run full frontend verification**
+- [x] **Step 4: Run full frontend verification**
 
 ```powershell
 cd frontend
@@ -1213,6 +1213,7 @@ Expected: TypeScript and Vite build pass. Existing large chunk or VueUse comment
 
 - [ ] **Step 5: Optional local smoke test**
 
+Skipped in this run: backend tests and frontend build passed, but no local browser login smoke test was started.
 If backend and frontend dev servers are available:
 
 1. Login as admin.
@@ -1222,7 +1223,7 @@ If backend and frontend dev servers are available:
 5. Login as student.
 6. Open `/settings`; verify default AI wrong question mode is “草稿确认”.
 
-- [ ] **Step 6: Commit docs and final plan checkbox updates**
+- [x] **Step 6: Commit docs and final plan checkbox updates**
 
 ```powershell
 git add docs/springboot-vue3-api.md docs/研途助手_需求与技术设计说明书_SpringBoot_Vue3.md docs/superpowers/plans/2026-06-28-ai-assistant.md
