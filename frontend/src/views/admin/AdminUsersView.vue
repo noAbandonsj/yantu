@@ -13,7 +13,10 @@
           <el-option label="已禁用" value="DISABLED" />
         </el-select>
       </el-form-item>
-      <el-form-item><el-button @click="load">查询</el-button></el-form-item>
+      <el-form-item><el-button @click="load">
+        <el-icon><Search /></el-icon>
+        <span>查询</span>
+      </el-button></el-form-item>
     </el-form>
 
     <el-table :data="list" v-loading="loading" border stripe>
@@ -42,8 +45,14 @@
             type="danger"
             :disabled="row.role === 'ADMIN'"
             @click="toggle(row, 'DISABLED')"
-          >禁用</el-button>
-          <el-button v-else size="small" type="success" @click="toggle(row, 'ACTIVE')">启用</el-button>
+          >
+            <el-icon><Close /></el-icon>
+            <span>禁用</span>
+          </el-button>
+          <el-button v-else size="small" type="success" @click="toggle(row, 'ACTIVE')">
+            <el-icon><Check /></el-icon>
+            <span>启用</span>
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -65,6 +74,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search, Check, Close } from '@element-plus/icons-vue'
 import { adminUsers, updateUserStatus, type AdminUser, type AdminUserQuery } from '../../api/admin'
 import PageHeader from '../../components/PageHeader.vue'
 

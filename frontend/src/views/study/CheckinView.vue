@@ -13,7 +13,13 @@
         <el-input v-model="remark" placeholder="今日学习心得（选填）" style="width: 320px" />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :loading="loading" :disabled="todayChecked" @click="doCheckin">立即打卡</el-button>
+        <el-button type="primary" :loading="loading" :disabled="todayChecked" @click="doCheckin" class="checkin-btn">
+          <svg class="checkin-btn__seal" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2.5" fill="currentColor" />
+            <text x="12" y="16.5" text-anchor="middle" fill="var(--surface)" font-size="11" font-weight="700" font-family="serif">签</text>
+          </svg>
+          立即打卡
+        </el-button>
       </el-form-item>
     </el-form>
 
@@ -154,5 +160,14 @@ onUnmounted(() => {
   min-width: 0;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
+}
+.checkin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.checkin-btn__seal {
+  flex: 0 0 auto;
+  display: block;
 }
 </style>

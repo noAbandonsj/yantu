@@ -2,7 +2,10 @@
   <div class="page">
     <PageHeader title="我的资料" subtitle="管理你上传的资料与审核状态">
       <template #actions>
-        <el-button type="primary" @click="$router.push('/resources')">去上传</el-button>
+        <el-button type="primary" @click="$router.push('/resources')">
+          <el-icon><Upload /></el-icon>
+          <span>去上传</span>
+        </el-button>
       </template>
     </PageHeader>
     <el-card shadow="never">
@@ -16,7 +19,10 @@
           <el-option label="已下架" value="OFFLINE" />
         </el-select>
       </el-form-item>
-      <el-form-item><el-button @click="load">查询</el-button></el-form-item>
+      <el-form-item><el-button @click="load">
+        <el-icon><Search /></el-icon>
+        <span>查询</span>
+      </el-button></el-form-item>
     </el-form>
 
     <el-table :data="list" v-loading="loading" border stripe>
@@ -35,8 +41,14 @@
       <el-table-column prop="createdAt" label="上传时间" width="170" />
       <el-table-column label="操作" width="160" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="download(row)" :disabled="row.status !== 'APPROVED'">下载</el-button>
-          <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+          <el-button size="small" @click="download(row)" :disabled="row.status !== 'APPROVED'">
+            <el-icon><Download /></el-icon>
+            <span>下载</span>
+          </el-button>
+          <el-button size="small" type="danger" @click="remove(row)">
+            <el-icon><Delete /></el-icon>
+            <span>删除</span>
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -58,6 +70,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search, Upload, Download, Delete } from '@element-plus/icons-vue'
 import { myResources, downloadResource, deleteResource, type ResourceItem, type ResourceQuery } from '../../api/resources'
 import PageHeader from '../../components/PageHeader.vue'
 

@@ -11,15 +11,21 @@
       <div class="pom-pop__time">{{ display }}</div>
       <div class="pom-pop__meta">科目：{{ running?.subject }} · 计划 {{ running?.plannedMinutes }} 分钟</div>
       <div class="pom-pop__actions">
-        <el-button type="success" size="small" :loading="completing" @click="complete">完成</el-button>
-        <el-button size="small" :loading="cancelling" @click="cancel">取消</el-button>
+        <el-button type="success" size="small" :loading="completing" @click="complete">
+          <el-icon><Check /></el-icon>
+          <span>完成</span>
+        </el-button>
+        <el-button size="small" :loading="cancelling" @click="cancel">
+          <el-icon><Close /></el-icon>
+          <span>取消</span>
+        </el-button>
       </div>
     </div>
   </el-popover>
 </template>
 
 <script setup lang="ts">
-import { Timer } from '@element-plus/icons-vue'
+import { Timer, Check, Close } from '@element-plus/icons-vue'
 import { usePomodoro } from '../composables/usePomodoro'
 
 const {

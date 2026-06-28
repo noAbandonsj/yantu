@@ -10,10 +10,16 @@
           <div class="subject-list">
             <div v-for="(_subject, index) in form.subjects" :key="index" class="subject-row">
               <el-input v-model="form.subjects[index]" maxlength="30" show-word-limit />
-              <el-button :disabled="form.subjects.length <= 1" @click="removeSubject(index)">删除</el-button>
+              <el-button :disabled="form.subjects.length <= 1" @click="removeSubject(index)">
+                <el-icon><Delete /></el-icon>
+                <span>删除</span>
+              </el-button>
             </div>
           </div>
-          <el-button class="subject-add" size="small" plain @click="addSubject">+ 新增科目</el-button>
+          <el-button class="subject-add" size="small" plain @click="addSubject">
+            <el-icon><Plus /></el-icon>
+            <span>新增科目</span>
+          </el-button>
         </section>
 
         <section class="section">
@@ -107,8 +113,14 @@
       </div>
 
       <div class="paper__footer">
-        <el-button @click="reset">放弃修改</el-button>
-        <el-button type="primary" :loading="settings.saving" @click="save">保存设置</el-button>
+        <el-button @click="reset">
+          <el-icon><RefreshLeft /></el-icon>
+          <span>放弃修改</span>
+        </el-button>
+        <el-button type="primary" :loading="settings.saving" @click="save">
+          <el-icon><DocumentChecked /></el-icon>
+          <span>保存设置</span>
+        </el-button>
       </div>
     </div>
   </div>
@@ -117,6 +129,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Plus, Delete, DocumentChecked, RefreshLeft } from '@element-plus/icons-vue'
 import PageHeader from '../../components/PageHeader.vue'
 import SealMark from '../../components/SealMark.vue'
 import { musicOptions, type MusicId, type SystemSettings } from '../../api/settings'

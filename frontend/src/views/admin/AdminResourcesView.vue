@@ -12,7 +12,10 @@
           <el-option label="已下架" value="OFFLINE" />
         </el-select>
       </el-form-item>
-      <el-form-item><el-button @click="load">查询</el-button></el-form-item>
+      <el-form-item><el-button @click="load">
+        <el-icon><Search /></el-icon>
+        <span>查询</span>
+      </el-button></el-form-item>
     </el-form>
 
     <el-table :data="list" v-loading="loading" border stripe>
@@ -31,9 +34,18 @@
       <el-table-column prop="createdAt" label="上传时间" width="170" />
       <el-table-column label="操作" width="280" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" type="success" :disabled="row.status !== 'PENDING'" @click="approve(row)">通过</el-button>
-          <el-button size="small" type="danger" :disabled="row.status !== 'PENDING'" @click="openReject(row)">拒绝</el-button>
-          <el-button size="small" :disabled="row.status !== 'APPROVED'" @click="offline(row)">下架</el-button>
+          <el-button size="small" type="success" :disabled="row.status !== 'PENDING'" @click="approve(row)">
+            <el-icon><Check /></el-icon>
+            <span>通过</span>
+          </el-button>
+          <el-button size="small" type="danger" :disabled="row.status !== 'PENDING'" @click="openReject(row)">
+            <el-icon><Close /></el-icon>
+            <span>拒绝</span>
+          </el-button>
+          <el-button size="small" :disabled="row.status !== 'APPROVED'" @click="offline(row)">
+            <el-icon><RemoveFilled /></el-icon>
+            <span>下架</span>
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -63,6 +75,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search, Check, Close, RemoveFilled } from '@element-plus/icons-vue'
 import { adminResources, reviewResource } from '../../api/admin'
 import type { ResourceItem } from '../../api/resources'
 import PageHeader from '../../components/PageHeader.vue'

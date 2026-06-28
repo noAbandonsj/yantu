@@ -99,13 +99,92 @@ a:hover {
   border-right: 1px solid var(--line-soft) !important;
 }
 
-/* ---- Buttons — flatter, ink-edged ---- */
+/* ---- Buttons — flatter, ink-edged, with seal-rubber-press feedback ----
+ * The hover/active feel mimics a 印章 落印: a soft 印泥 ring (cinnabar-soft)
+ * spreading on hover, then snapping back on press. We override the EP
+ * --el-button-* tokens for danger so destructive actions read in the
+ * cinnabar family instead of the default coral red, and let all buttons
+ * inherit a slow, even transition curve for the rest. */
 .el-button {
   font-weight: 500;
   letter-spacing: 0.01em;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.12s ease;
+}
+.el-button + .el-button {
+  margin-left: 8px;
 }
 .el-button--primary {
   box-shadow: 0 1px 0 rgba(122, 37, 25, 0.2);
+  position: relative;
+}
+.el-button--primary:not(.is-disabled):hover {
+  box-shadow:
+    0 0 0 4px var(--cinnabar-soft),
+    0 1px 0 var(--cinnabar-deep);
+  transform: translateY(-1px);
+}
+.el-button--primary:not(.is-disabled):active {
+  transform: translateY(0);
+  box-shadow: 0 1px 0 rgba(122, 37, 25, 0.25);
+}
+/* Success (e.g. admin 通过, 番茄完成) — banker's-lamp green family */
+.el-button--success {
+  --el-button-bg-color: var(--lamp);
+  --el-button-border-color: var(--lamp);
+  --el-button-hover-bg-color: var(--lamp-deep);
+  --el-button-hover-border-color: var(--lamp-deep);
+  --el-button-active-bg-color: var(--lamp-deep);
+  --el-button-active-border-color: var(--lamp-deep);
+}
+/* Danger — 拒绝/删除/禁用. Pulled into cinnabar-ink family so destructive
+ * actions stay inside the brand palette. Light/dark themes already remap
+ * cinnabar-ink; we override EP's --el-button-* tokens so hover/active follow. */
+.el-button--danger {
+  --el-button-bg-color: var(--cinnabar-deep);
+  --el-button-border-color: var(--cinnabar-deep);
+  --el-button-hover-bg-color: var(--cinnabar-ink);
+  --el-button-hover-border-color: var(--cinnabar-ink);
+  --el-button-active-bg-color: var(--cinnabar-ink);
+  --el-button-active-border-color: var(--cinnabar-ink);
+  --el-button-disabled-bg-color: var(--cinnabar-soft);
+  --el-button-disabled-border-color: var(--cinnabar-soft);
+  --el-button-disabled-text-color: var(--cinnabar);
+}
+/* Default on hover — soften into a cinnabar tint rather than the default
+ * EP blue accent. Keeps the page's secondary CTA visually quiet. */
+.el-button--default:not(.is-disabled):hover {
+  color: var(--cinnabar);
+  border-color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+}
+/* Plain variants — same tint, no fill, the ring does the work */
+.el-button--primary.is-plain:not(.is-disabled):hover,
+.el-button--success.is-plain:not(.is-disabled):hover,
+.el-button--danger.is-plain:not(.is-disabled):hover,
+.el-button--info.is-plain:not(.is-disabled):hover,
+.el-button--warning.is-plain:not(.is-disabled):hover {
+  box-shadow: 0 0 0 4px var(--cinnabar-soft);
+}
+/* Icon-only circle — keep the press feel, no extra lift */
+.el-button.is-circle {
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.15s ease;
+}
+.el-button.is-circle:not(.is-disabled):hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 4px var(--cinnabar-soft);
+}
+.el-button.is-circle:not(.is-disabled):active {
+  transform: scale(0.96);
 }
 
 /* ---- Tags — seal-ish pills ---- */
@@ -283,8 +362,23 @@ a:hover {
 [data-theme='grid'] .el-button--primary {
   box-shadow: 0 1px 0 rgba(31, 77, 114, 0.25);
 }
+[data-theme='grid'] .el-button--primary:not(.is-disabled):hover {
+  box-shadow:
+    0 0 0 4px var(--cinnabar-soft),
+    0 1px 0 var(--cinnabar-deep);
+}
 /* Under the sakura theme the plum accent is cooler than the hardcoded warm
  * cinnabar edge, so re-edge in plum to match. */
 [data-theme='sakura'] .el-button--primary {
   box-shadow: 0 1px 0 rgba(110, 36, 51, 0.22);
+}
+[data-theme='sakura'] .el-button--primary:not(.is-disabled):hover {
+  box-shadow:
+    0 0 0 4px var(--cinnabar-soft),
+    0 1px 0 var(--cinnabar-deep);
+}
+/* Night theme: lift the danger-disabled text so the muted red still reads on
+ * the dark surface. EP's default disabled text is gray-on-gray, hard to see. */
+[data-theme='night'] .el-button--danger {
+  --el-button-disabled-text-color: var(--cinnabar-ink);
 }

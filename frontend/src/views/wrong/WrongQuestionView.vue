@@ -2,8 +2,14 @@
   <div class="page">
     <PageHeader title="错题本" subtitle="记录与回顾，把错过的题变成拿分的题">
       <template #actions>
-        <el-button @click="exportWrong">导出错题本</el-button>
-        <el-button type="primary" @click="openCreate">添加错题</el-button>
+        <el-button @click="exportWrong">
+          <el-icon><Download /></el-icon>
+          <span>导出错题本</span>
+        </el-button>
+        <el-button type="primary" @click="openCreate">
+          <el-icon><Plus /></el-icon>
+          <span>添加错题</span>
+        </el-button>
       </template>
     </PageHeader>
     <el-card shadow="never">
@@ -31,7 +37,10 @@
       <el-form-item label="关键词">
         <el-input v-model="query.keyword" clearable style="width: 160px" @change="load" />
       </el-form-item>
-      <el-form-item><el-button @click="load">查询</el-button></el-form-item>
+      <el-form-item><el-button @click="load">
+        <el-icon><Search /></el-icon>
+        <span>查询</span>
+      </el-button></el-form-item>
     </el-form>
 
     <el-table :data="list" v-loading="loading" border stripe>
@@ -53,9 +62,18 @@
             <el-option label="复习中" value="REVIEWING" />
             <el-option label="已掌握" value="MASTERED" />
           </el-select>
-          <el-button v-if="row.imageUrl" size="small" @click="viewImage(row)">查看图片</el-button>
-          <el-button size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+          <el-button v-if="row.imageUrl" size="small" @click="viewImage(row)">
+            <el-icon><Picture /></el-icon>
+            <span>查看图片</span>
+          </el-button>
+          <el-button size="small" @click="openEdit(row)">
+            <el-icon><Edit /></el-icon>
+            <span>编辑</span>
+          </el-button>
+          <el-button size="small" type="danger" @click="remove(row)">
+            <el-icon><Delete /></el-icon>
+            <span>删除</span>
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -91,7 +109,10 @@
         <el-form-item label="解析"><el-input v-model="form.analysis" type="textarea" :rows="2" /></el-form-item>
         <el-form-item label="图片">
           <el-upload :auto-upload="false" :on-change="onFile" :on-remove="onRemove" accept=".jpg,.jpeg,.png,.webp" :file-list="fileList">
-            <el-button>选择图片</el-button>
+            <el-button>
+              <el-icon><PictureFilled /></el-icon>
+              <span>选择图片</span>
+            </el-button>
           </el-upload>
           <div v-if="editImageUrl" class="current-image">
             <span class="current-image__label">当前图片（选择新图片将替换）：</span>
@@ -117,6 +138,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
+import { Search, Plus, Download, Picture, PictureFilled, Edit, Delete } from '@element-plus/icons-vue'
 import {
   listWrongQuestions, createWrongQuestion, updateWrongQuestion, deleteWrongQuestion, updateMastery,
   loadWrongQuestionImage, exportWrongQuestions,

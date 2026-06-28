@@ -16,7 +16,10 @@
       <el-input v-model="form.email" placeholder="请输入邮箱" :prefix-icon="Message" />
     </el-form-item>
     <el-form-item>
-      <el-button type="primary" :loading="loading" style="width: 100%" @click="onSubmit">注册</el-button>
+      <el-button type="primary" :loading="loading" style="width: 100%" @click="onSubmit">
+        <el-icon><UserFilled /></el-icon>
+        <span>注册</span>
+      </el-button>
     </el-form-item>
     <div class="form-footer">
       已有账号？<router-link to="/login">返回登录</router-link>

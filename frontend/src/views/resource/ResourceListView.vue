@@ -2,7 +2,10 @@
   <div class="page">
     <PageHeader title="资料中心" subtitle="共享与下载学习资料，互助前行">
       <template #actions>
-        <el-button type="primary" @click="uploadVisible = true">上传资料</el-button>
+        <el-button type="primary" @click="uploadVisible = true">
+          <el-icon><Upload /></el-icon>
+          <span>上传资料</span>
+        </el-button>
       </template>
     </PageHeader>
     <el-card shadow="never">
@@ -14,7 +17,10 @@
       <el-form-item label="分类">
         <el-input v-model="query.category" clearable style="width: 160px" @change="load" />
       </el-form-item>
-      <el-form-item><el-button @click="load">查询</el-button></el-form-item>
+      <el-form-item><el-button @click="load">
+        <el-icon><Search /></el-icon>
+        <span>查询</span>
+      </el-button></el-form-item>
     </el-form>
 
     <el-table :data="list" v-loading="loading" border stripe>
@@ -28,7 +34,10 @@
       <el-table-column prop="createdAt" label="上传时间" width="170" />
       <el-table-column label="操作" width="100" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" type="primary" @click="download(row)">下载</el-button>
+          <el-button size="small" type="primary" @click="download(row)">
+            <el-icon><Download /></el-icon>
+            <span>下载</span>
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -51,7 +60,10 @@
         <el-form-item label="描述"><el-input v-model="form.description" type="textarea" :rows="2" /></el-form-item>
         <el-form-item label="文件">
           <el-upload :auto-upload="false" :on-change="onFile" :on-remove="onRemove" :limit="1" :file-list="fileList" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.md,.txt">
-            <el-button>选择文件</el-button>
+            <el-button>
+              <el-icon><Paperclip /></el-icon>
+              <span>选择文件</span>
+            </el-button>
           </el-upload>
         </el-form-item>
       </el-form>
@@ -67,6 +79,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
+import { Search, Upload, Download, Paperclip } from '@element-plus/icons-vue'
 import { listApprovedResources, uploadResource, downloadResource, type ResourceItem, type ResourceQuery } from '../../api/resources'
 import PageHeader from '../../components/PageHeader.vue'
 

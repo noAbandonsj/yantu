@@ -7,8 +7,14 @@
       <div class="timer-display">{{ display }}</div>
       <div class="timer-meta">科目：{{ running.subject }} · 计划 {{ running.plannedMinutes }} 分钟</div>
       <div class="timer-actions">
-        <el-button type="success" :loading="completing" @click="complete">完成</el-button>
-        <el-button :loading="cancelling" @click="cancel">取消</el-button>
+        <el-button type="success" :loading="completing" @click="complete">
+          <el-icon><Check /></el-icon>
+          <span>完成</span>
+        </el-button>
+        <el-button :loading="cancelling" @click="cancel">
+          <el-icon><Close /></el-icon>
+          <span>取消</span>
+        </el-button>
       </div>
     </div>
 
@@ -40,7 +46,10 @@
           <span class="unit">分钟</span>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="starting" @click="onStart">开始番茄钟</el-button>
+          <el-button type="primary" :loading="starting" @click="onStart">
+            <el-icon><VideoPlay /></el-icon>
+            <span>开始番茄钟</span>
+          </el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -51,6 +60,7 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Check, Close, VideoPlay } from '@element-plus/icons-vue'
 import { usePomodoro } from '../../composables/usePomodoro'
 import PageHeader from '../../components/PageHeader.vue'
 import { useSettingsStore } from '../../stores/settings'

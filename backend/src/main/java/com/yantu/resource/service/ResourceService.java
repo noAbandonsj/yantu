@@ -124,10 +124,20 @@ public class ResourceService {
         if (!userId.equals(resource.getUploaderId())) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "资料不存在");
         }
-        if (!Set.of("PENDING", "REJECTED").contains(resource.getStatus())) {
-            throw new BusinessException(HttpStatus.CONFLICT, "当前状态不能删除");
+        Path target = uploadRoot.resolve(resource.getStoragePath()).normalize();
+        if (!target.startsWith(uploadRoot.normalize())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "文件路径非法");
         }
         resourceMapper.deleteById(resourceId);
+        // Best-effort: if the disk cleanup fails (locked file, permission, etc.)
+        // we still want the DB row gone. A failed delete here leaves an orphan
+        // under upload.root, which is safer than rolling back a delete the user
+        // already saw succeed.
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException ex) {
+            // Intentional swallow — see comment above.
+        }
     }
 
     @Transactional

@@ -305,8 +305,8 @@ npm run build              # 类型检查 + 生产构建
 - 取消的番茄钟（`status='CANCELLED'`）不进入学习统计；只有 `status='COMPLETED'` 计入。
 - 运行超过 24h 的 `RUNNING` 记录在查询时自动标记为 `CANCELLED`。
 - 错题 `content` 和图片至少存在一个；图片扩展名仅 `jpg/jpeg/png/webp`；替换图片失败要清理新文件；删除错题要同步删图片。
-- 资料扩展名仅 `pdf/doc/docx/ppt/pptx/xls/xlsx/zip`；下载前规范化路径并校验仍在 `upload.root` 下，防 `../` 路径穿越；下载计数用 SQL 原子递增；下架不删物理文件。
-- 资料状态机：`PENDING → APPROVED/REJECTED`，`APPROVED → OFFLINE`；拒绝必须填 `rejectReason`；普通学生只能下载 `APPROVED`；上传者只能删自己的 `PENDING/REJECTED`。
+- 资料扩展名仅 `pdf/doc/docx/ppt/pptx/xls/xlsx/zip`；下载前规范化路径并校验仍在 `upload.root` 下，防 `../` 路径穿越；下载计数用 SQL 原子递增；下架不删物理文件；**上传者可删自己任意状态**的资料（含 `APPROVED` / `OFFLINE`），删除需 `Files.deleteIfExists` 同步清理物理文件（best-effort，IO 失败不阻塞 DB 提交）。
+- 资料状态机：`PENDING → APPROVED/REJECTED`，`APPROVED → OFFLINE`；拒绝必须填 `rejectReason`；普通学生只能下载 `APPROVED`；**仅上传者本人**可删自己的任意状态的资料。
 - 打卡按服务器日期生成，每天一次，依赖 `uk_checkin_user_date (user_id, checkin_date)`。
 - 下载响应的 `Content-Disposition` 必须用 **RFC 5987** 的 `filename*=UTF-8''<percent-encoded>` 形式，**不能**用 Spring 6.x 默认的 `ContentDisposition.Builder.filename(String, Charset)`（它会输出 RFC 2047 邮件头格式，浏览器解析会得到乱码文件名）。当前 `WrongQuestionController.export()` 已手工拼 RFC 5987 头，新加下载接口照此办理。
 - 计划完成率按已过计划天数 × 每日目标分钟数计算目标值，实际值只统计该计划 `status='COMPLETED'` 的分钟数，完成率上限 100%。

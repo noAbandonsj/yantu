@@ -2,8 +2,14 @@
   <div class="dashboard">
     <PageHeader title="首页" :subtitle="greeting">
       <template #actions>
-        <el-button @click="$router.push('/checkin')">每日打卡</el-button>
-        <el-button type="primary" @click="$router.push('/pomodoro')">开始番茄钟</el-button>
+        <el-button @click="$router.push('/checkin')">
+          <el-icon><Calendar /></el-icon>
+          <span>每日打卡</span>
+        </el-button>
+        <el-button type="primary" @click="$router.push('/pomodoro')">
+          <el-icon><Timer /></el-icon>
+          <span>开始番茄钟</span>
+        </el-button>
       </template>
     </PageHeader>
 
@@ -84,6 +90,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Calendar, Timer } from '@element-plus/icons-vue'
 import { getOverview, type Overview } from '../../api/statistics'
 import { useAuthStore } from '../../stores/auth'
 import PageHeader from '../../components/PageHeader.vue'

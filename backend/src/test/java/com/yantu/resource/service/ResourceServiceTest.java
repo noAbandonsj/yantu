@@ -7,10 +7,19 @@ import com.yantu.resource.mapper.ResourceMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,5 +52,86 @@ class ResourceServiceTest {
         assertThatThrownBy(() -> resourceService.download(2L, false, 10L))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("资料不可下载");
+    }
+
+    @Test
+    void uploaderCanDeleteApprovedResource() {
+        Resource resource = owned("APPROVED", "resources/2026/06/abc.pdf");
+        when(resourceMapper.selectById(10L)).thenReturn(resource);
+
+        resourceService.deleteMine(1L, 10L);
+
+        verify(resourceMapper).deleteById(10L);
+    }
+
+    @Test
+    void uploaderCanDeleteOfflineResource() {
+        Resource resource = owned("OFFLINE", "resources/2026/06/abc.pdf");
+        when(resourceMapper.selectById(10L)).thenReturn(resource);
+
+        resourceService.deleteMine(1L, 10L);
+
+        verify(resourceMapper).deleteById(10L);
+    }
+
+    @Test
+    void uploaderCanDeletePendingResource() {
+        Resource resource = owned("PENDING", "resources/2026/06/abc.pdf");
+        when(resourceMapper.selectById(10L)).thenReturn(resource);
+
+        resourceService.deleteMine(1L, 10L);
+
+        verify(resourceMapper).deleteById(10L);
+    }
+
+    @Test
+    void cannotDeleteOtherUsersResource() {
+        Resource resource = new Resource();
+        resource.setUploaderId(2L);
+        resource.setStatus("APPROVED");
+        resource.setStoragePath("resources/2026/06/abc.pdf");
+        when(resourceMapper.selectById(10L)).thenReturn(resource);
+
+        assertThatThrownBy(() -> resourceService.deleteMine(1L, 10L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("资料不存在");
+
+        verify(resourceMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void storagePathTraversalRejected() {
+        Resource resource = owned("APPROVED", "../../../etc/passwd");
+        when(resourceMapper.selectById(10L)).thenReturn(resource);
+
+        assertThatThrownBy(() -> resourceService.deleteMine(1L, 10L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("文件路径非法");
+
+        verify(resourceMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void deleteAlsoRemovesPhysicalFile(@TempDir Path tempDir) throws IOException {
+        Path file = tempDir.resolve("resources/2026/06/abc.pdf");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "test");
+
+        ResourceService service = new ResourceService(resourceMapper, tempDir.toString());
+        Resource resource = owned("APPROVED", "resources/2026/06/abc.pdf");
+        when(resourceMapper.selectById(10L)).thenReturn(resource);
+
+        service.deleteMine(1L, 10L);
+
+        assertThat(file).doesNotExist();
+        verify(resourceMapper).deleteById(10L);
+    }
+
+    private static Resource owned(String status, String storagePath) {
+        Resource resource = new Resource();
+        resource.setUploaderId(1L);
+        resource.setStatus(status);
+        resource.setStoragePath(storagePath);
+        return resource;
     }
 }

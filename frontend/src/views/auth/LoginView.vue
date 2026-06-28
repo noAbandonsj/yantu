@@ -7,7 +7,10 @@
       <el-input v-model="form.password" type="password" show-password placeholder="请输入密码" :prefix-icon="Lock" @keyup.enter="onSubmit" />
     </el-form-item>
     <el-form-item>
-      <el-button type="primary" :loading="loading" style="width: 100%" @click="onSubmit">登录</el-button>
+      <el-button type="primary" :loading="loading" style="width: 100%" @click="onSubmit">
+        <el-icon><Right /></el-icon>
+        <span>登录</span>
+      </el-button>
     </el-form-item>
     <div class="form-footer">
       还没有账号？<router-link to="/register">立即注册</router-link>
@@ -19,7 +22,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { User, Lock } from '@element-plus/icons-vue'
+import { User, Lock, Right } from '@element-plus/icons-vue'
 import { login } from '../../api/auth'
 import { useAuthStore } from '../../stores/auth'
 

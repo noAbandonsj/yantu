@@ -16,7 +16,10 @@
         <el-tag>{{ profile.role === 'ADMIN' ? '管理员' : '学生' }}</el-tag>
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :loading="savingProfile" @click="saveProfile">保存修改</el-button>
+        <el-button type="primary" :loading="savingProfile" @click="saveProfile">
+          <el-icon><DocumentChecked /></el-icon>
+          <span>保存修改</span>
+        </el-button>
       </el-form-item>
     </el-form>
 
@@ -32,7 +35,10 @@
         <el-input v-model="pwdForm.confirmPassword" type="password" show-password />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :loading="savingPwd" @click="savePassword">修改密码</el-button>
+        <el-button type="primary" :loading="savingPwd" @click="savePassword">
+          <el-icon><Lock /></el-icon>
+          <span>修改密码</span>
+        </el-button>
       </el-form-item>
     </el-form>
   </el-card>
@@ -42,6 +48,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { DocumentChecked, Lock } from '@element-plus/icons-vue'
 import { getProfile, updateProfile, changePassword, type UserProfile } from '../../api/users'
 import PageHeader from '../../components/PageHeader.vue'
 
