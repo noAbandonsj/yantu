@@ -30,13 +30,64 @@ CREATE TABLE system_setting (
   music_enabled TINYINT(1) NOT NULL DEFAULT 0,
   default_pomodoro_minutes INT NOT NULL DEFAULT 25,
   theme VARCHAR(30) NOT NULL DEFAULT 'ink',
+  ai_wrong_question_save_mode VARCHAR(30) NOT NULL DEFAULT 'DRAFT_CONFIRM',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uk_system_setting_user (user_id),
   CONSTRAINT fk_system_setting_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
   CONSTRAINT ck_system_setting_pomodoro CHECK (default_pomodoro_minutes BETWEEN 1 AND 180),
   CONSTRAINT ck_system_setting_music CHECK (music_id IN ('none','piano_spirited_away')),
-  CONSTRAINT ck_system_setting_theme CHECK (theme IN ('ink','night','grid','sakura'))
+  CONSTRAINT ck_system_setting_theme CHECK (theme IN ('ink','night','grid','sakura')),
+  CONSTRAINT ck_system_setting_ai_wrong_mode CHECK (ai_wrong_question_save_mode IN ('DRAFT_CONFIRM','AUTO_SAVE'))
+) ENGINE=InnoDB;
+
+CREATE TABLE ai_config (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  enabled TINYINT(1) NOT NULL DEFAULT 0,
+  provider VARCHAR(30) NOT NULL DEFAULT 'OPENAI_COMPATIBLE',
+  base_url VARCHAR(255) NULL,
+  api_key_cipher TEXT NULL,
+  api_key_mask VARCHAR(80) NULL,
+  text_model VARCHAR(100) NULL,
+  vision_model VARCHAR(100) NULL,
+  timeout_seconds INT NOT NULL DEFAULT 60,
+  max_image_size_mb INT NOT NULL DEFAULT 5,
+  updated_by BIGINT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_ai_config_updated_by FOREIGN KEY (updated_by) REFERENCES sys_user(id),
+  CONSTRAINT ck_ai_config_provider CHECK (provider IN ('OPENAI_COMPATIBLE')),
+  CONSTRAINT ck_ai_config_timeout CHECK (timeout_seconds BETWEEN 5 AND 180),
+  CONSTRAINT ck_ai_config_image_size CHECK (max_image_size_mb BETWEEN 1 AND 20)
+) ENGINE=InnoDB;
+
+CREATE TABLE ai_conversation (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(100) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_ai_conversation_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  KEY idx_ai_conversation_user_time (user_id, updated_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE ai_message (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  conversation_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  role VARCHAR(20) NOT NULL,
+  content TEXT NULL,
+  attachment_type VARCHAR(30) NULL,
+  attachment_path VARCHAR(255) NULL,
+  structured_type VARCHAR(40) NOT NULL DEFAULT 'NONE',
+  structured_payload JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_ai_message_conversation FOREIGN KEY (conversation_id) REFERENCES ai_conversation(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ai_message_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  CONSTRAINT ck_ai_message_role CHECK (role IN ('USER','ASSISTANT','SYSTEM')),
+  CONSTRAINT ck_ai_message_structured_type CHECK (structured_type IN ('NONE','PLAN_DRAFT','WRONG_QUESTION_DRAFT')),
+  KEY idx_ai_message_conversation_time (conversation_id, created_at),
+  KEY idx_ai_message_user_time (user_id, created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE study_plan (
@@ -108,11 +159,13 @@ CREATE TABLE wrong_question (
   image_url VARCHAR(255) NULL,
   mastery_status VARCHAR(20) NOT NULL DEFAULT 'UNREVIEWED',
   difficulty VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
+  source VARCHAR(20) NOT NULL DEFAULT 'MANUAL',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_wrong_question_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
   CONSTRAINT ck_wrong_question_mastery CHECK (mastery_status IN ('UNREVIEWED','REVIEWING','MASTERED')),
   CONSTRAINT ck_wrong_question_difficulty CHECK (difficulty IN ('EASY','MEDIUM','HARD')),
+  CONSTRAINT ck_wrong_question_source CHECK (source IN ('MANUAL','AI')),
   KEY idx_wrong_question_user_subject (user_id, subject),
   KEY idx_wrong_question_user_mastery (user_id, mastery_status)
 ) ENGINE=InnoDB;

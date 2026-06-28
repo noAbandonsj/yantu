@@ -23,6 +23,8 @@ mybatis-plus:
       id-type: auto
 
 yantu:
+  ai:
+    config-key: ${YANTU_AI_CONFIG_KEY:}
   jwt:
     secret: "yantu-dev-jwt-secret-20260626-32bytes"
     expires-minutes: 120
