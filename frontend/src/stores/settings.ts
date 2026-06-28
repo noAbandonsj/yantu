@@ -56,5 +56,16 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  return { loaded, loading, saving, settings, subjects, defaultSubject, defaultPomodoroMinutes, load, save, apply }
+  return {
+    loaded,
+    loading,
+    saving,
+    settings,
+    subjects,
+    defaultSubject,
+    defaultPomodoroMinutes,
+    load,
+    save,
+    apply
+  }
 })

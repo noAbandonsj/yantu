@@ -5,7 +5,7 @@
 - 后端：Spring Boot 3 + JWT + MyBatis-Plus，代码位于 `backend/`。
 - 前端：Vue 3 + Vite + TypeScript + Pinia + Element Plus + ECharts，代码位于 `frontend/`。
 
-功能包括：用户注册登录、学习计划、番茄钟、每日打卡、手工学习记录、错题本（含 HTML 导出）、资料中心、学习统计，以及管理后台（用户管理、资料审核）。
+功能包括：用户注册登录、学习计划、番茄钟、每日打卡、手工学习记录、错题本（含 HTML 导出）、资料中心、学习统计、AI 助手，以及管理后台（用户管理、资料审核、AI 配置）。
 
 ## 后端基线
 
@@ -16,7 +16,7 @@
 - MySQL 8.x
 - Maven JAR
 
-后端数据库使用 `yantu_assistant_v2`，表名为 `sys_user`、`study_plan`、`study_record`、`checkin`、`wrong_question`、`resource`。
+后端数据库使用 `yantu_assistant_v2`，核心表包括 `sys_user`、`system_setting`、`ai_config`、`ai_conversation`、`ai_message`、`study_plan`、`study_record`、`checkin`、`wrong_question`、`resource`。
 
 后端构建：
 
@@ -57,7 +57,7 @@ npm run dev        # 本地开发服务器（默认 5173，代理 /api 到 8081�
 无需改动任何组件。运行时切换由 `frontend/src/stores/theme.ts` 管理（Pinia store），
 当前选中主题持久化到 `localStorage`，并在 `<html data-theme="...">` 上挂载主题名。
 
-内置两套主题：`ink`（墨韵·朱砂，浅色，默认）与 `night`（夜读，深色）。
+内置四套主题：`ink`（默认）、`night`、`grid`、`sakura`。
 
 **添加新主题只需两步，零其他改动，所有组件自动继承新主题：**
 
@@ -102,19 +102,27 @@ FLUSH PRIVILEGES;
 mysql -u root -p < backend/src/main/resources/db/schema.sql
 ```
 
-可选：加载开发测试数据（含一个管理员、两个学生、最近 7 天学习记录与各状态资料）：
+可选：加载开发测试数据（含一个管理员、一个学生、最近 7 天学习记录与示例资料）：
 
 ```bash
 mysql -u root -p < backend/src/main/resources/db/seed-dev.sql
 ```
+
+已有 `yantu_assistant_v2` 数据库时，不要直接重跑 `schema.sql`。先备份数据库，再按需要执行增量脚本：
+
+```bash
+mysql -u root -p < backend/src/main/resources/db/migrate-2026-06-27-music-piano.sql
+mysql -u root -p < backend/src/main/resources/db/migrate-2026-06-28-ai-direct-tools.sql
+```
+
+`migrate-2026-06-28-ai-direct-tools.sql` 会新增 AI 配置/会话/消息表，并清理上一版 AI 草稿确认功能留下的字段。
 
 种子账号（仅开发用，密码已用 BCrypt 哈希）：
 
 | 用户名 | 密码 | 角色 |
 |---|---|---|
 | admin | Admin12345 | ADMIN |
-| student1 | Student12345 | STUDENT |
-| student2 | Student12345 | STUDENT（禁用） |
+| student | Student12345 | STUDENT |
 
 ### 2.1 新电脑一键初始化数据库（推荐）
 
@@ -225,7 +233,7 @@ mysqladmin ping -u root -p  # 需要 MySQL 8.0+ 运行中
 mysql -u root -p -e "USE yantu_assistant_v2; SHOW TABLES;"
 ```
 
-预期输出 7 张表：`checkin`、`resource`、`study_plan`、`study_record`、`sys_user`、`system_setting`、`wrong_question`。
+预期至少输出 10 张表：`ai_config`、`ai_conversation`、`ai_message`、`checkin`、`resource`、`study_plan`、`study_record`、`sys_user`、`system_setting`、`wrong_question`。
 
 确保端口 8081 和 5173 未被占用：
 
@@ -270,7 +278,7 @@ npm run dev
 | 用户名 | 密码 | 角色 |
 |--------|------|------|
 | `admin` | `Admin12345` | 管理员 |
-| `student1` | `Student12345` | 学生 |
+| `student` | `Student12345` | 学生 |
 
 ---
 

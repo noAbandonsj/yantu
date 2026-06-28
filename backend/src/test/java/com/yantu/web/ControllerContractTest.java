@@ -88,7 +88,8 @@ class ControllerContractTest {
     void wrongQuestionUploadAcceptsMultipartFieldsUsedByFrontend() throws Exception {
         when(wrongQuestionService.create(eq(2L), any(WrongQuestionRequest.class), any()))
                 .thenReturn(new WrongQuestionResponse(11L, "数学", "极限题", "题目", "1",
-                        "解析", null, "UNREVIEWED", "MEDIUM", LocalDateTime.of(2026, 6, 28, 9, 0)));
+                        "解析", null, "UNREVIEWED", "MEDIUM",
+                        LocalDateTime.of(2026, 6, 28, 9, 0)));
 
         mockMvc.perform(multipart("/api/wrong-questions")
                         .param("subject", "数学")
@@ -134,7 +135,8 @@ class ControllerContractTest {
     @Test
     void settingsUpdateAcceptsFrontendPayload() throws Exception {
         when(settingService.save(eq(2L), any(SystemSettingRequest.class)))
-                .thenReturn(new SystemSettingResponse(List.of("数学", "英语"), "英语", "piano_spirited_away", true, 45, "night"));
+                .thenReturn(new SystemSettingResponse(List.of("数学", "英语"), "英语",
+                        "piano_spirited_away", true, 45, "night"));
 
         mockMvc.perform(put("/api/settings")
                         .contentType("application/json")

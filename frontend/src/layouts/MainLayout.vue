@@ -15,6 +15,7 @@
         class="side-menu"
       >
         <el-menu-item index="/dashboard"><el-icon><Odometer /></el-icon><template #title>首页</template></el-menu-item>
+        <el-menu-item index="/ai-assistant"><el-icon><MagicStick /></el-icon><template #title>AI 助手</template></el-menu-item>
         <el-menu-item index="/plans"><el-icon><Document /></el-icon><template #title>学习计划</template></el-menu-item>
         <el-menu-item index="/checkin"><el-icon><Calendar /></el-icon><template #title>每日打卡</template></el-menu-item>
         <el-menu-item index="/pomodoro"><el-icon><Timer /></el-icon><template #title>番茄钟</template></el-menu-item>
@@ -28,6 +29,7 @@
           <el-menu-item index="/admin/dashboard">后台概览</el-menu-item>
           <el-menu-item index="/admin/users">用户管理</el-menu-item>
           <el-menu-item index="/admin/resources">资料审核</el-menu-item>
+          <el-menu-item index="/admin/ai-config">AI 配置</el-menu-item>
         </el-sub-menu>
       </el-menu>
     </el-aside>
@@ -83,7 +85,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Odometer, Document, Calendar, Timer, EditPen, FolderOpened, Folder,
-  DataLine, Setting, CaretBottom, Fold, Expand, Brush, Headset
+  DataLine, Setting, CaretBottom, Fold, Expand, Brush, Headset, MagicStick
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 import { useSettingsStore } from '../stores/settings'

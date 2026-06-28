@@ -71,6 +71,21 @@ public class WrongQuestionService {
     }
 
     @Transactional
+    public WrongQuestionResponse createFromAi(Long userId, WrongQuestionRequest request, String existingImageUrl) {
+        validateContent(request, null, existingImageUrl);
+        WrongQuestion question = new WrongQuestion();
+        question.setUserId(userId);
+        fill(question, request);
+        question.setMasteryStatus("UNREVIEWED");
+        question.setImageUrl(existingImageUrl);
+        LocalDateTime now = LocalDateTime.now();
+        question.setCreatedAt(now);
+        question.setUpdatedAt(now);
+        wrongQuestionMapper.insert(question);
+        return toResponse(question);
+    }
+
+    @Transactional
     public WrongQuestionResponse update(Long userId, Long id, WrongQuestionRequest request, MultipartFile image) {
         WrongQuestion question = requireOwned(userId, id);
         validateContent(request, image, question.getImageUrl());

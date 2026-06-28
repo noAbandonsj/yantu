@@ -13,6 +13,9 @@ class SchemaScriptTest {
         String sql = Files.readString(Path.of("src/main/resources/db/schema.sql"));
 
         assertThat(sql).contains("CREATE TABLE sys_user");
+        assertThat(sql).contains("CREATE TABLE ai_config");
+        assertThat(sql).contains("CREATE TABLE ai_conversation");
+        assertThat(sql).contains("CREATE TABLE ai_message");
         assertThat(sql).contains("CREATE TABLE study_plan");
         assertThat(sql).contains("CREATE TABLE study_record");
         assertThat(sql).contains("CREATE TABLE checkin");
@@ -20,5 +23,28 @@ class SchemaScriptTest {
         assertThat(sql).contains("CREATE TABLE resource");
         assertThat(sql).contains("CREATE TABLE system_setting");
         assertThat(sql).contains("UNIQUE KEY uk_system_setting_user");
+    }
+
+    @Test
+    void schemaDoesNotContainRemovedAiDraftColumns() throws Exception {
+        String sql = Files.readString(Path.of("src/main/resources/db/schema.sql"));
+
+        assertThat(sql).doesNotContain("ai_wrong_question_save_mode");
+        assertThat(sql).doesNotContain("structured_type");
+        assertThat(sql).doesNotContain("structured_payload");
+    }
+
+    @Test
+    void aiDirectToolMigrationCreatesAiTablesAndDropsDraftColumns() throws Exception {
+        String sql = Files.readString(Path.of("src/main/resources/db/migrate-2026-06-28-ai-direct-tools.sql"));
+
+        assertThat(sql).contains("CREATE TABLE IF NOT EXISTS ai_config");
+        assertThat(sql).contains("CREATE TABLE IF NOT EXISTS ai_conversation");
+        assertThat(sql).contains("CREATE TABLE IF NOT EXISTS ai_message");
+        assertThat(sql).contains("DROP CHECK ck_system_setting_ai_wrong_mode");
+        assertThat(sql).contains("DROP COLUMN ai_wrong_question_save_mode");
+        assertThat(sql).contains("DROP CHECK ck_ai_message_structured_type");
+        assertThat(sql).contains("DROP COLUMN structured_payload");
+        assertThat(sql).contains("DROP COLUMN structured_type");
     }
 }
