@@ -2,6 +2,7 @@ import { http, unwrap, type ApiResponse } from './http'
 import type { ThemeName } from '../stores/theme'
 
 export type MusicId = 'none' | 'piano_spirited_away'
+export type AiWrongQuestionSaveMode = 'DRAFT_CONFIRM' | 'AUTO_SAVE'
 
 export interface SystemSettings {
   subjects: string[]
@@ -10,6 +11,7 @@ export interface SystemSettings {
   musicEnabled: boolean
   defaultPomodoroMinutes: number
   theme: ThemeName
+  aiWrongQuestionSaveMode: AiWrongQuestionSaveMode
 }
 
 export const defaultSettings: SystemSettings = {
@@ -18,7 +20,8 @@ export const defaultSettings: SystemSettings = {
   musicId: 'none',
   musicEnabled: false,
   defaultPomodoroMinutes: 25,
-  theme: 'ink'
+  theme: 'ink',
+  aiWrongQuestionSaveMode: 'DRAFT_CONFIRM'
 }
 
 export const musicOptions: Array<{ id: MusicId; name: string; desc: string }> = [

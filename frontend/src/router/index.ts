@@ -26,6 +26,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/dashboard/DashboardView.vue')
       },
       {
+        path: 'ai-assistant',
+        name: 'ai-assistant',
+        component: () => import('../views/ai/AiAssistantView.vue')
+      },
+      {
         path: 'plans',
         name: 'plans',
         component: () => import('../views/plan/PlanListView.vue')
@@ -86,6 +91,12 @@ const routes: RouteRecordRaw[] = [
         path: 'admin/resources',
         name: 'admin-resources',
         component: () => import('../views/admin/AdminResourcesView.vue'),
+        meta: { requiresAdmin: true }
+      },
+      {
+        path: 'admin/ai-config',
+        name: 'admin-ai-config',
+        component: () => import('../views/admin/AdminAiConfigView.vue'),
         meta: { requiresAdmin: true }
       }
     ]

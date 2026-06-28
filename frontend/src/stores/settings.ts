@@ -14,6 +14,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const subjects = computed(() => settings.value.subjects)
   const defaultSubject = computed(() => settings.value.defaultSubject)
   const defaultPomodoroMinutes = computed(() => settings.value.defaultPomodoroMinutes)
+  const aiWrongQuestionSaveMode = computed(() => settings.value.aiWrongQuestionSaveMode)
 
   function apply(next: SystemSettings) {
     settings.value = { ...next, subjects: [...next.subjects] }
@@ -56,5 +57,17 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  return { loaded, loading, saving, settings, subjects, defaultSubject, defaultPomodoroMinutes, load, save, apply }
+  return {
+    loaded,
+    loading,
+    saving,
+    settings,
+    subjects,
+    defaultSubject,
+    defaultPomodoroMinutes,
+    aiWrongQuestionSaveMode,
+    load,
+    save,
+    apply
+  }
 })

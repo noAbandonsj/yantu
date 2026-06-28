@@ -195,7 +195,8 @@ async function save() {
     musicId: form.musicId as MusicId,
     musicEnabled: form.musicId !== 'none' && form.musicEnabled,
     defaultPomodoroMinutes: form.defaultPomodoroMinutes,
-    theme: form.theme
+    theme: form.theme,
+    aiWrongQuestionSaveMode: form.aiWrongQuestionSaveMode || 'DRAFT_CONFIRM'
   }
   await settings.save(payload)
   if (payload.musicEnabled) playMusic()
