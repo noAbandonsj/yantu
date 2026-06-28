@@ -61,6 +61,20 @@ class WrongQuestionServiceTest {
         assertThat(response.createdAt()).isNotNull();
     }
 
+    @Test
+    void createFromAiReusesExistingImageUrl() {
+        when(wrongQuestionMapper.insert(any(WrongQuestion.class))).thenAnswer(invocation -> {
+            WrongQuestion question = invocation.getArgument(0);
+            question.setId(10L);
+            return 1;
+        });
+
+        WrongQuestionResponse response = wrongQuestionService.createFromAi(
+                1L, validRequest(), "ai-images/2026/06/question.png");
+
+        assertThat(response.imageUrl()).isEqualTo("ai-images/2026/06/question.png");
+    }
+
     private WrongQuestionRequest validRequest() {
         return new WrongQuestionRequest("数学", "标题", "题目内容", "答案", "解析", "MEDIUM");
     }

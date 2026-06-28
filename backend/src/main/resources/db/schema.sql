@@ -159,13 +159,11 @@ CREATE TABLE wrong_question (
   image_url VARCHAR(255) NULL,
   mastery_status VARCHAR(20) NOT NULL DEFAULT 'UNREVIEWED',
   difficulty VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
-  source VARCHAR(20) NOT NULL DEFAULT 'MANUAL',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_wrong_question_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
   CONSTRAINT ck_wrong_question_mastery CHECK (mastery_status IN ('UNREVIEWED','REVIEWING','MASTERED')),
   CONSTRAINT ck_wrong_question_difficulty CHECK (difficulty IN ('EASY','MEDIUM','HARD')),
-  CONSTRAINT ck_wrong_question_source CHECK (source IN ('MANUAL','AI')),
   KEY idx_wrong_question_user_subject (user_id, subject),
   KEY idx_wrong_question_user_mastery (user_id, mastery_status)
 ) ENGINE=InnoDB;

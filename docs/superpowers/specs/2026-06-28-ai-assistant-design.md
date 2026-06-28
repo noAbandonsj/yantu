@@ -192,19 +192,6 @@ ai_wrong_question_save_mode
 
 默认 `DRAFT_CONFIRM`。
 
-### wrong_question
-
-新增：
-
-- `source`
-
-取值：
-
-- `MANUAL`
-- `AI`
-
-现有手工创建错题默认 `MANUAL`。AI 保存错题时写入 `AI`。
-
 ## 后端架构
 
 新增 `com.yantu.ai` 模块：
@@ -416,7 +403,7 @@ AI 提示词要求模型返回可解析 JSON，同时允许附带面向用户的
 - 未配置 AI 时助手接口返回业务错误。
 - 会话和消息只能访问本人数据。
 - 计划草案保存复用计划校验。
-- 错题草稿保存复用错题校验，并写入 `source=AI`。
+- 错题草稿保存复用错题校验，并可复用用户上传的题目图片。
 - `DRAFT_CONFIRM` 默认不自动保存错题。
 - `AUTO_SAVE` 在字段完整时自动保存，字段缺失时退回草稿。
 
