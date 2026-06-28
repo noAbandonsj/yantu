@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yantu.common.api.PageResponse;
 import com.yantu.common.exception.BusinessException;
 import com.yantu.plan.dto.PlanRequest;
-import com.yantu.plan.dto.PlanStatusRequest;
 import com.yantu.plan.entity.StudyPlan;
 import com.yantu.plan.mapper.StudyPlanMapper;
 import com.yantu.plan.vo.PlanResponse;
@@ -76,14 +75,6 @@ public class PlanService {
         planMapper.deleteById(plan.getId());
     }
 
-    @Transactional
-    public PlanResponse updateStatus(Long userId, Long planId, PlanStatusRequest request) {
-        StudyPlan plan = requireOwned(userId, planId);
-        plan.setStatus(request.status());
-        planMapper.updateById(plan);
-        return toResponse(plan, minutesForPlan(userId, plan));
-    }
-
     private StudyPlan requireOwned(Long userId, Long planId) {
         StudyPlan plan = planMapper.selectOne(new LambdaQueryWrapper<StudyPlan>()
                 .eq(StudyPlan::getId, planId)
@@ -107,14 +98,13 @@ public class PlanService {
         }
         List<Long> planIds = plans.stream().map(StudyPlan::getId).toList();
         Map<Long, MinuteSummary> result = new HashMap<>();
-        LocalDate today = LocalDate.now();
         for (StudyRecord record : recordMapper.selectList(new LambdaQueryWrapper<StudyRecord>()
                 .eq(StudyRecord::getUserId, userId)
                 .eq(StudyRecord::getStatus, "COMPLETED")
                 .in(StudyRecord::getPlanId, planIds))) {
             int minutes = record.getDurationMinutes() == null ? 0 : record.getDurationMinutes();
             result.computeIfAbsent(record.getPlanId(), ignored -> new MinuteSummary())
-                    .add(minutes, today.equals(record.getStudyDate()));
+                    .add(record.getStudyDate(), minutes);
         }
         return result;
     }
@@ -124,31 +114,63 @@ public class PlanService {
     }
 
     private int progressPercent(StudyPlan plan, int todayCompletedMinutes) {
-        int targetMinutes = plan.getDailyTargetMinutes();
+        int targetMinutes = targetMinutes(plan);
         if (targetMinutes <= 0) {
             return 0;
         }
         return Math.min(100, (int) Math.floor(todayCompletedMinutes * 100.0 / targetMinutes));
     }
 
+    private String todayStatus(StudyPlan plan, MinuteSummary minutes) {
+        int targetMinutes = targetMinutes(plan);
+        if (targetMinutes <= 0) {
+            return "IN_PROGRESS";
+        }
+        return minutes.minutesOn(LocalDate.now()) >= targetMinutes ? "COMPLETED" : "IN_PROGRESS";
+    }
+
+    private int streakDays(StudyPlan plan, MinuteSummary minutes) {
+        int targetMinutes = targetMinutes(plan);
+        if (targetMinutes <= 0) {
+            return 0;
+        }
+        LocalDate today = LocalDate.now();
+        LocalDate cursor = minutes.minutesOn(today) >= targetMinutes ? today : today.minusDays(1);
+        int streak = 0;
+        while (minutes.minutesOn(cursor) >= targetMinutes) {
+            streak++;
+            cursor = cursor.minusDays(1);
+        }
+        return streak;
+    }
+
+    private int targetMinutes(StudyPlan plan) {
+        return plan.getDailyTargetMinutes() == null ? 0 : plan.getDailyTargetMinutes();
+    }
+
     private PlanResponse toResponse(StudyPlan plan, MinuteSummary minutes) {
+        int todayCompletedMinutes = minutes.minutesOn(LocalDate.now());
         return new PlanResponse(plan.getId(), plan.getTitle(), plan.getSubject(), plan.getDailyTargetMinutes(),
-                plan.getStatus(), plan.getRemark(), minutes.completedMinutes, minutes.todayCompletedMinutes,
-                progressPercent(plan, minutes.todayCompletedMinutes));
+                plan.getStatus(), todayStatus(plan, minutes), plan.getRemark(), minutes.completedMinutes,
+                todayCompletedMinutes, progressPercent(plan, todayCompletedMinutes), streakDays(plan, minutes));
     }
 
     private static final class MinuteSummary {
         private int completedMinutes;
-        private int todayCompletedMinutes;
+        private final Map<LocalDate, Integer> minutesByDate = new HashMap<>();
 
         private static MinuteSummary empty() {
             return new MinuteSummary();
         }
 
-        private void add(int minutes, boolean today) {
+        private int minutesOn(LocalDate date) {
+            return minutesByDate.getOrDefault(date, 0);
+        }
+
+        private void add(LocalDate date, int minutes) {
             completedMinutes += minutes;
-            if (today) {
-                todayCompletedMinutes += minutes;
+            if (date != null) {
+                minutesByDate.merge(date, minutes, Integer::sum);
             }
         }
     }

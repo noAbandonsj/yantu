@@ -2,15 +2,16 @@ import { http, unwrap, type ApiResponse, type PageResponse } from './http'
 
 export interface Plan {
   id: number
-  userId: number
   title: string
   subject: string
   dailyTargetMinutes: number
   status: string
+  todayStatus: 'IN_PROGRESS' | 'COMPLETED'
   remark?: string
   completedMinutes: number
   todayCompletedMinutes: number
   progressPercent: number
+  streakDays: number
 }
 
 export interface PlanRequest {
@@ -41,8 +42,4 @@ export function updatePlan(id: number, data: PlanRequest) {
 
 export function deletePlan(id: number) {
   return http.delete<unknown, ApiResponse<void>>(`/plans/${id}`)
-}
-
-export function updatePlanStatus(id: number, status: string) {
-  return unwrap<Plan>(http.patch<unknown, ApiResponse<Plan>>(`/plans/${id}/status`, { status }))
 }

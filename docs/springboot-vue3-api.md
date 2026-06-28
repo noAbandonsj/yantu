@@ -30,7 +30,6 @@ Authorization: Bearer <accessToken>
 - `POST /api/plans`
 - `PUT /api/plans/{id}`
 - `DELETE /api/plans/{id}`
-- `PATCH /api/plans/{id}/status`
 - `GET /api/study-records/running`
 - `POST /api/study-records/timer/start`
 - `POST /api/study-records/timer/complete`
@@ -68,6 +67,7 @@ Authorization: Bearer <accessToken>
 ### GET /api/plans
 
 读取当前登录用户的学习计划分页列表。计划响应会包含从 `study_record` 聚合出的累计完成分钟数、今日完成分钟数和今日进度百分比，不在 `study_plan` 表中冗余存储。
+计划的页面状态由后端按今日学习记录自动计算，不提供手动完成、暂停或恢复接口。
 
 响应 `records[]`：
 
@@ -78,16 +78,21 @@ Authorization: Bearer <accessToken>
   "subject": "数学",
   "dailyTargetMinutes": 60,
   "status": "ACTIVE",
+  "todayStatus": "COMPLETED",
   "remark": "高数复盘",
   "completedMinutes": 1800,
   "todayCompletedMinutes": 45,
-  "progressPercent": 75
+  "progressPercent": 75,
+  "streakDays": 3
 }
 ```
 
 `completedMinutes` 只统计该计划下 `status='COMPLETED'` 的累计学习记录；`todayCompletedMinutes`
 只统计今天该计划下 `status='COMPLETED'` 的学习记录；`progressPercent` 按“今日完成分钟数 /
-每日目标分钟数”计算，最大为 100。学习计划接口不再要求或返回开始日期、目标日期。
+每日目标分钟数”计算，最大为 100。`todayStatus` 由后端按今天该计划 `COMPLETED`
+学习记录自动计算，取值为 `IN_PROGRESS` / `COMPLETED`。`streakDays` 从最近应完成日
+向前统计连续达标天数；若今天未达标，则从昨天开始统计，避免当天尚未学习时清零历史连续记录。
+学习计划接口不再要求或返回开始日期、目标日期。
 
 ### POST /api/plans
 

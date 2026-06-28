@@ -3,7 +3,6 @@ package com.yantu.plan.controller;
 import com.yantu.common.api.ApiResponse;
 import com.yantu.common.api.PageResponse;
 import com.yantu.plan.dto.PlanRequest;
-import com.yantu.plan.dto.PlanStatusRequest;
 import com.yantu.plan.service.PlanService;
 import com.yantu.plan.vo.PlanResponse;
 import com.yantu.security.LoginUser;
@@ -11,7 +10,6 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -55,12 +53,5 @@ public class PlanController {
     public ApiResponse<Void> delete(@AuthenticationPrincipal LoginUser user, @PathVariable Long id) {
         planService.delete(user.id(), id);
         return ApiResponse.success(null);
-    }
-
-    @PatchMapping("/{id}/status")
-    public ApiResponse<PlanResponse> status(@AuthenticationPrincipal LoginUser user,
-                                            @PathVariable Long id,
-                                            @Valid @RequestBody PlanStatusRequest request) {
-        return ApiResponse.success(planService.updateStatus(user.id(), id, request));
     }
 }
