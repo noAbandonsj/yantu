@@ -33,6 +33,17 @@ mysql -u root -p < backend/src/main/resources/db/schema.sql
 mysql -u root -p < backend/src/main/resources/db/seed-dev.sql
 ```
 
+### 已有数据库升级
+
+如果本机已经有 `yantu_assistant_v2` 数据库，不要直接重新执行 `schema.sql`。先备份数据库，再按时间顺序执行增量脚本：
+
+```powershell
+mysql -u root -p < backend/src/main/resources/db/migrate-2026-06-27-music-piano.sql
+mysql -u root -p < backend/src/main/resources/db/migrate-2026-06-28-ai-direct-tools.sql
+```
+
+`migrate-2026-06-28-ai-direct-tools.sql` 用于当前 Spring AI `@Tool` 直连创建方案：它会补齐 `ai_config`、`ai_conversation`、`ai_message` 表，并删除上一版草稿确认功能遗留的 `system_setting.ai_wrong_question_save_mode`、`ai_message.structured_type`、`ai_message.structured_payload`。
+
 新版本使用 `yantu_assistant_v2`，不迁移旧 JSP 版本数据。
 
 ### 迁移本机真实数据

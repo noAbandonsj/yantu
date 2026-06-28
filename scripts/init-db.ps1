@@ -83,16 +83,17 @@ function Invoke-Mysql {
     [string]$InputText
   )
 
+  $mysqlArguments = @("--default-character-set=utf8mb4") + $Arguments
   $previousPassword = [Environment]::GetEnvironmentVariable("MYSQL_PWD", "Process")
   try {
     [Environment]::SetEnvironmentVariable("MYSQL_PWD", $RootPassword, "Process")
 
     if ($InputFile) {
-      Get-Content -Raw -Encoding UTF8 $InputFile | & $Mysql @Arguments
+      Get-Content -Raw -Encoding UTF8 $InputFile | & $Mysql @mysqlArguments
     } elseif ($InputText) {
-      $InputText | & $Mysql @Arguments
+      $InputText | & $Mysql @mysqlArguments
     } else {
-      & $Mysql @Arguments
+      & $Mysql @mysqlArguments
     }
 
     if ($LASTEXITCODE -ne 0) {
@@ -107,6 +108,7 @@ function Invoke-MysqlScalar {
   param([string]$Sql)
 
   $args = @(
+    "--default-character-set=utf8mb4",
     "--batch",
     "--skip-column-names",
     "--protocol=tcp",
