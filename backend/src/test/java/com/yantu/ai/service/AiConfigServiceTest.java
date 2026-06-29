@@ -19,9 +19,9 @@ import static org.mockito.Mockito.when;
 
 class AiConfigServiceTest {
     @Test
-    void savesConfigWithEncryptedKeyAndMaskedKey() {
+    void savesConfigWithPlaintextKeyAndMaskedKey() {
         AiConfigMapper mapper = mock(AiConfigMapper.class);
-        AiConfigService service = new AiConfigService(mapper, new AiKeyCipher("0123456789abcdef0123456789abcdef"));
+        AiConfigService service = new AiConfigService(mapper);
         AiConfigRequest request = new AiConfigRequest(true, "OPENAI_COMPATIBLE",
                 "https://api.example.com", "sk-test-abcdef", "gpt-4.1-mini", "gpt-4.1-mini", 60, 5);
 
@@ -29,9 +29,32 @@ class AiConfigServiceTest {
 
         ArgumentCaptor<AiConfig> captor = ArgumentCaptor.forClass(AiConfig.class);
         verify(mapper).insert(captor.capture());
-        assertThat(captor.getValue().getApiKeyCipher()).isNotEqualTo("sk-test-abcdef");
+        assertThat(captor.getValue().getApiKey()).isEqualTo("sk-test-abcdef");
         assertThat(captor.getValue().getUpdatedBy()).isEqualTo(99L);
         assertThat(response.apiKeyMask()).isEqualTo("sk-****cdef");
+    }
+
+    @Test
+    void preservesExistingKeyWhenApiKeyLeftBlank() {
+        AiConfig existing = new AiConfig();
+        existing.setId(1L);
+        existing.setEnabled(true);
+        existing.setBaseUrl("https://api.example.com");
+        existing.setApiKey("sk-kept-secret");
+        existing.setApiKeyMask("sk-****cret");
+        existing.setTextModel("gpt-4.1-mini");
+        existing.setVisionModel("gpt-4.1-mini");
+        AiConfigMapper mapper = mock(AiConfigMapper.class);
+        when(mapper.selectList(any())).thenReturn(List.of(existing));
+        AiConfigService service = new AiConfigService(mapper);
+        AiConfigRequest request = new AiConfigRequest(true, "OPENAI_COMPATIBLE",
+                "https://api.example.com", null, "gpt-4.1-mini", "gpt-4.1-mini", 60, 5);
+
+        service.save(99L, request);
+
+        ArgumentCaptor<AiConfig> captor = ArgumentCaptor.forClass(AiConfig.class);
+        verify(mapper).updateById(captor.capture());
+        assertThat(captor.getValue().getApiKey()).isEqualTo("sk-kept-secret");
     }
 
     @Test
@@ -49,7 +72,7 @@ class AiConfigServiceTest {
         AiConfigMapper mapper = mock(AiConfigMapper.class);
         when(mapper.selectList(any())).thenReturn(List.of(config));
 
-        AiConfigResponse response = new AiConfigService(mapper, new AiKeyCipher("0123456789abcdef0123456789abcdef")).get();
+        AiConfigResponse response = new AiConfigService(mapper).get();
 
         assertThat(response.apiKeyMask()).isEqualTo("sk-****cdef");
         assertThat(response.baseUrl()).isEqualTo("https://api.example.com");
@@ -58,7 +81,7 @@ class AiConfigServiceTest {
     @Test
     void disabledConfigDoesNotRequireApiKey() {
         AiConfigMapper mapper = mock(AiConfigMapper.class);
-        AiConfigService service = new AiConfigService(mapper, new AiKeyCipher(""));
+        AiConfigService service = new AiConfigService(mapper);
         AiConfigRequest request = new AiConfigRequest(false, "OPENAI_COMPATIBLE",
                 "", "", "", "", 60, 5);
 
@@ -73,7 +96,7 @@ class AiConfigServiceTest {
         AiConfig config = new AiConfig();
         config.setEnabled(false);
         when(mapper.selectList(any())).thenReturn(List.of(config));
-        AiConfigService service = new AiConfigService(mapper, new AiKeyCipher("0123456789abcdef0123456789abcdef"));
+        AiConfigService service = new AiConfigService(mapper);
 
         assertThatThrownBy(service::requireEnabled)
                 .isInstanceOf(BusinessException.class)

@@ -18,11 +18,9 @@ public class AiConfigService {
     private static final String PROVIDER_OPENAI_COMPATIBLE = "OPENAI_COMPATIBLE";
 
     private final AiConfigMapper configMapper;
-    private final AiKeyCipher keyCipher;
 
-    public AiConfigService(AiConfigMapper configMapper, AiKeyCipher keyCipher) {
+    public AiConfigService(AiConfigMapper configMapper) {
         this.configMapper = configMapper;
-        this.keyCipher = keyCipher;
     }
 
     public AiConfigResponse get() {
@@ -42,12 +40,12 @@ public class AiConfigService {
         config.setProvider(normalized.provider());
         config.setBaseUrl(normalized.baseUrl());
         if (StringUtils.hasText(normalized.apiKey())) {
-            config.setApiKeyCipher(keyCipher.encrypt(normalized.apiKey()));
+            config.setApiKey(normalized.apiKey());
             config.setApiKeyMask(mask(normalized.apiKey()));
         }
         if (!normalized.enabled() && !StringUtils.hasText(normalized.apiKey())
-                && !StringUtils.hasText(config.getApiKeyCipher())) {
-            config.setApiKeyCipher(null);
+                && !StringUtils.hasText(config.getApiKey())) {
+            config.setApiKey(null);
             config.setApiKeyMask(null);
         }
         config.setTextModel(normalized.textModel());
@@ -69,7 +67,7 @@ public class AiConfigService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "AI暂不可用");
         }
         if (!StringUtils.hasText(config.getBaseUrl())
-                || !StringUtils.hasText(config.getApiKeyCipher())
+                || !StringUtils.hasText(config.getApiKey())
                 || !StringUtils.hasText(config.getTextModel())
                 || !StringUtils.hasText(config.getVisionModel())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "AI配置不完整");
@@ -78,7 +76,7 @@ public class AiConfigService {
     }
 
     public String apiKey(AiConfig config) {
-        return keyCipher.decrypt(config.getApiKeyCipher());
+        return config.getApiKey();
     }
 
     private AiConfig currentConfig() {
@@ -109,7 +107,7 @@ public class AiConfigService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "AI图片大小范围为1到20MB");
         }
         if (enabled) {
-            boolean hasExistingKey = existing != null && StringUtils.hasText(existing.getApiKeyCipher());
+            boolean hasExistingKey = existing != null && StringUtils.hasText(existing.getApiKey());
             if (!StringUtils.hasText(baseUrl)
                     || (!StringUtils.hasText(apiKey) && !hasExistingKey)
                     || !StringUtils.hasText(textModel)

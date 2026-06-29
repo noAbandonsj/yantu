@@ -12,7 +12,7 @@ public class AiConfig {
     private Boolean enabled;
     private String provider;
     private String baseUrl;
-    private String apiKeyCipher;
+    private String apiKey;
     private String apiKeyMask;
     private String textModel;
     private String visionModel;

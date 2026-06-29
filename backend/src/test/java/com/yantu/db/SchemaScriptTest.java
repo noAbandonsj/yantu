@@ -35,6 +35,16 @@ class SchemaScriptTest {
     }
 
     @Test
+    void schemaStoresAiApiKeyInPlaintextColumn() throws Exception {
+        String schema = Files.readString(Path.of("src/main/resources/db/schema.sql"));
+        String migration = Files.readString(Path.of("src/main/resources/db/migrate-2026-06-29-ai-plaintext-key.sql"));
+
+        assertThat(schema).contains("api_key TEXT NULL");
+        assertThat(schema).doesNotContain("api_key_cipher");
+        assertThat(migration).contains("CHANGE COLUMN api_key_cipher api_key");
+    }
+
+    @Test
     void aiDirectToolMigrationCreatesAiTablesAndDropsDraftColumns() throws Exception {
         String sql = Files.readString(Path.of("src/main/resources/db/migrate-2026-06-28-ai-direct-tools.sql"));
 

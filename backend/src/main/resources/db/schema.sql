@@ -44,7 +44,7 @@ CREATE TABLE ai_config (
   enabled TINYINT(1) NOT NULL DEFAULT 0,
   provider VARCHAR(30) NOT NULL DEFAULT 'OPENAI_COMPATIBLE',
   base_url VARCHAR(255) NULL,
-  api_key_cipher TEXT NULL,
+  api_key TEXT NULL,
   api_key_mask VARCHAR(80) NULL,
   text_model VARCHAR(100) NULL,
   vision_model VARCHAR(100) NULL,
