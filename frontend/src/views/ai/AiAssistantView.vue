@@ -83,7 +83,7 @@ import {
   createAiConversation,
   listAiConversations,
   listAiMessages,
-  sendAiMessage,
+  streamAiMessage,
   type AiConversation,
   type AiMessage
 } from '../../api/ai'
@@ -134,21 +134,57 @@ async function selectConversation(id: number) {
 }
 
 async function send() {
-  if (!draft.value.trim() && !selectedImage.value) {
+  const content = draft.value.trim()
+  const image = selectedImage.value || undefined
+  if (!content && !image) {
     ElMessage.warning('请输入内容或上传图片')
     return
   }
   if (!activeConversationId.value) await newConversation()
   if (!activeConversationId.value) return
+
+  const conversationId = activeConversationId.value
+  const userMessage: AiMessage = {
+    id: Date.now(),
+    role: 'USER',
+    content,
+    attachmentType: image ? 'IMAGE' : undefined,
+    attachmentPath: image ? image.name : undefined,
+    createdAt: new Date().toISOString()
+  }
+  const assistantMessage: AiMessage = {
+    id: Date.now() + 1,
+    role: 'ASSISTANT',
+    content: '',
+    createdAt: new Date().toISOString()
+  }
+
+  messages.value.push(userMessage, assistantMessage)
+  const assistantIndex = messages.value.length - 1
+  draft.value = ''
+  selectedImage.value = null
+  await scrollToBottom()
+
   sending.value = true
   try {
-    await sendAiMessage(activeConversationId.value, draft.value.trim(), selectedImage.value || undefined)
-    draft.value = ''
-    selectedImage.value = null
-    await selectConversation(activeConversationId.value)
+    await streamAiMessage(conversationId, content, image, {
+      onChunk(text) {
+        const current = messages.value[assistantIndex]
+        if (current) {
+          messages.value[assistantIndex] = { ...current, content: current.content + text }
+        }
+        void scrollToBottom()
+      },
+      onDone(payload) {
+        if (payload.assistantMessage) {
+          messages.value[assistantIndex] = payload.assistantMessage
+        }
+      }
+    })
     await loadConversations()
   } catch (err: unknown) {
-    const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'AI消息发送失败'
+    messages.value = messages.value.filter((message) => message !== assistantMessage)
+    const message = err instanceof Error ? err.message : 'AI消息发送失败'
     ElMessage.error(message)
   } finally {
     sending.value = false

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import reactor.core.publisher.Flux;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -65,6 +66,40 @@ public class AiAssistantService {
         String assistantText = modelClient.chat(config, history, content, absoluteImage, toolContext);
         AiMessage assistant = conversationService.saveAssistantMessage(userId, conversationId, assistantText);
         return new AiAssistantResponse(toResponse(assistant), List.copyOf(toolResults));
+    }
+
+    public StreamResult streamSend(Long userId, Long conversationId, String content, MultipartFile image) {
+        AiConfig config = configService.requireEnabled();
+        if (!StringUtils.hasText(content) && (image == null || image.isEmpty())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "消息内容和图片不能同时为空");
+        }
+        List<AiMessage> history = conversationService.messageEntities(userId, conversationId);
+        String imagePath = storeImage(config, image);
+        conversationService.saveUserMessage(userId, conversationId, content, imagePath == null ? null : "IMAGE", imagePath);
+        Path absoluteImage = imagePath == null ? null : uploadRoot.resolve(imagePath).normalize();
+        List<Object> toolResults = new ArrayList<>();
+        ToolContext toolContext = new ToolContext(toolContextMap(userId, imagePath, toolResults));
+        Flux<String> contentStream = modelClient.streamChat(config, history, content, absoluteImage, toolContext);
+        return new StreamResult(contentStream, toolResults);
+    }
+
+    public AiMessageResponse saveAssistantResponse(Long userId, Long conversationId, String content) {
+        AiMessage assistant = conversationService.saveAssistantMessage(userId, conversationId, content);
+        return toResponse(assistant);
+    }
+
+    private Map<String, Object> toolContextMap(Long userId, String imagePath, List<Object> toolResults) {
+        Map<String, Object> contextMap = new HashMap<>();
+        contextMap.put(AiAssistantTools.USER_ID_KEY, userId);
+        // Spring AI 的 ToolContext 不允许 null 值，无图片时不放 imagePath 键（工具侧取到 null 即可）。
+        if (imagePath != null) {
+            contextMap.put(AiAssistantTools.IMAGE_PATH_KEY, imagePath);
+        }
+        contextMap.put(AiAssistantTools.TOOL_RESULTS_KEY, toolResults);
+        return contextMap;
+    }
+
+    public record StreamResult(Flux<String> contentStream, List<Object> toolResults) {
     }
 
     private String storeImage(AiConfig config, MultipartFile image) {

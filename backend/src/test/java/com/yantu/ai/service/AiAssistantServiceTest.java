@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.http.HttpStatus;
+import reactor.core.publisher.Flux;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -83,7 +84,48 @@ class AiAssistantServiceTest {
 
         service.send(1L, 10L, "帮我制定计划", null);
 
-        ToolContext toolContext = captor.getValue();
+        assertToolContextWithoutImage(captor.getValue());
+    }
+
+    @Test
+    void streamSendBuildsNullSafeToolContextAndReturnsContentStream() {
+        AiConfigService configService = mock(AiConfigService.class);
+        AiConfig config = new AiConfig();
+        config.setEnabled(true);
+        config.setTextModel("gpt-4.1-mini");
+        config.setVisionModel("gpt-4.1-mini");
+        when(configService.requireEnabled()).thenReturn(config);
+        AiConversationService conversationService = mock(AiConversationService.class);
+        when(conversationService.messageEntities(1L, 10L)).thenReturn(List.of());
+        when(conversationService.saveUserMessage(eq(1L), eq(10L), anyString(), isNull(), isNull()))
+                .thenReturn(message(1L, "USER", "你好"));
+        AiModelClient modelClient = mock(AiModelClient.class);
+        ArgumentCaptor<ToolContext> captor = ArgumentCaptor.forClass(ToolContext.class);
+        when(modelClient.streamChat(any(), anyList(), anyString(), isNull(), captor.capture()))
+                .thenReturn(Flux.just("你", "好"));
+        AiAssistantService service = service(configService, conversationService, modelClient);
+
+        AiAssistantService.StreamResult result = service.streamSend(1L, 10L, "你好", null);
+
+        assertThat(result.contentStream().collectList().block()).containsExactly("你", "好");
+        assertThat(result.toolResults()).isEmpty();
+        assertToolContextWithoutImage(captor.getValue());
+        verify(conversationService).saveUserMessage(eq(1L), eq(10L), eq("你好"), isNull(), isNull());
+    }
+
+    @Test
+    void saveAssistantResponsePersistsStreamedText() {
+        AiConfigService configService = mock(AiConfigService.class);
+        AiConversationService conversationService = mock(AiConversationService.class);
+        when(conversationService.saveAssistantMessage(eq(1L), eq(10L), eq("你好")))
+                .thenReturn(message(2L, "ASSISTANT", "你好"));
+        AiAssistantService service = service(configService, conversationService, mock(AiModelClient.class));
+
+        assertThat(service.saveAssistantResponse(1L, 10L, "你好").content()).isEqualTo("你好");
+        verify(conversationService).saveAssistantMessage(1L, 10L, "你好");
+    }
+
+    private void assertToolContextWithoutImage(ToolContext toolContext) {
         assertThat(toolContext.getContext().values()).doesNotContainNull();
         assertThat(toolContext.getContext().get(AiAssistantTools.USER_ID_KEY)).isEqualTo(1L);
         assertThat(toolContext.getContext().get(AiAssistantTools.TOOL_RESULTS_KEY)).isNotNull();

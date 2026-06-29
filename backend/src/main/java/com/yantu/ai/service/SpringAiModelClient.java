@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.util.StringUtils;
+import reactor.core.publisher.Flux;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -79,6 +80,32 @@ public class SpringAiModelClient implements AiModelClient {
     public boolean test(AiConfig config) {
         String result = chat(config, List.of(), "请回复：连接正常", null, new ToolContext(java.util.Map.of()));
         return StringUtils.hasText(result);
+    }
+
+    @Override
+    public Flux<String> streamChat(AiConfig config, List<AiMessage> history, String userText, Path imagePath, ToolContext toolContext) {
+        try {
+            OpenAiChatModel model = model(config, imagePath == null ? config.getTextModel() : config.getVisionModel());
+            List<Message> messages = new ArrayList<>();
+            messages.add(new SystemMessage(SYSTEM_PROMPT));
+            messages.addAll(historyMessages(history));
+            messages.add(userMessage(userText, imagePath));
+            return ChatClient.create(model)
+                    .prompt()
+                    .messages(messages)
+                    .tools(aiAssistantTools)
+                    .toolContext(toolContext.getContext())
+                    .stream()
+                    .content()
+                    .doOnError(ex -> log.warn("AI 流式调用失败: baseUrl={}, model={}", config.getBaseUrl(),
+                            imagePath == null ? config.getTextModel() : config.getVisionModel(), ex));
+        } catch (BusinessException ex) {
+            return Flux.error(ex);
+        } catch (Exception ex) {
+            log.warn("AI 流式调用初始化失败: baseUrl={}, model={}", config.getBaseUrl(),
+                    imagePath == null ? config.getTextModel() : config.getVisionModel(), ex);
+            return Flux.error(new BusinessException(HttpStatus.BAD_GATEWAY, "AI调用失败"));
+        }
     }
 
     private OpenAiChatModel model(AiConfig config, String modelName) {

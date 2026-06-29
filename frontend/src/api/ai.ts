@@ -1,4 +1,5 @@
 import { http, unwrap, type ApiResponse } from './http'
+import { useAuthStore } from '../stores/auth'
 
 export interface AiConversation {
   id: number
@@ -16,9 +17,12 @@ export interface AiMessage {
   createdAt: string
 }
 
-export interface AiAssistantResponse {
-  assistantMessage: AiMessage
-  toolResults: unknown[]
+export interface AiStreamEvent {
+  type: 'chunk' | 'done' | 'error'
+  text?: string
+  assistantMessage?: AiMessage
+  toolResults?: unknown[]
+  message?: string
 }
 
 export interface AiConfig {
@@ -41,17 +45,78 @@ export const createAiConversation = (title?: string) =>
 export const listAiMessages = (id: number) =>
   unwrap<AiMessage[]>(http.get<unknown, ApiResponse<AiMessage[]>>(`/ai/conversations/${id}/messages`))
 
-export function sendAiMessage(conversationId: number, content: string, image?: File) {
+export async function streamAiMessage(
+  conversationId: number,
+  content: string,
+  image: File | undefined,
+  callbacks: {
+    onChunk?: (text: string) => void
+    onDone?: (payload: AiStreamEvent) => void
+    onError?: (message: string) => void
+  }
+) {
   const form = new FormData()
   if (content) form.append('content', content)
   if (image) form.append('image', image)
-  // AI 生成（尤其带工具调用或推理模型）可能耗时数十秒，远超全局 10s 超时，
-  // 单独放宽，避免前端提前超时报错而后端其实已成功保存消息。
-  return unwrap<AiAssistantResponse>(
-    http.post<unknown, ApiResponse<AiAssistantResponse>>(
-      `/ai/conversations/${conversationId}/messages`, form, { timeout: 120000 }
-    )
-  )
+
+  const auth = useAuthStore()
+  const response = await fetch(`/api/ai/conversations/${conversationId}/messages`, {
+    method: 'POST',
+    headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : undefined,
+    body: form
+  })
+
+  if (response.status === 401) {
+    auth.clear()
+    location.href = '/login'
+    return
+  }
+  if (!response.ok || !response.body) {
+    const message = await response.text().catch(() => '')
+    throw new Error(message || 'AI消息发送失败')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder('utf-8')
+  let buffer = ''
+
+  async function dispatch(raw: string) {
+    const data = raw
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n')
+    if (!data) return
+    const payload = JSON.parse(data) as AiStreamEvent
+    if (payload.type === 'chunk') {
+      callbacks.onChunk?.(payload.text || '')
+      return
+    }
+    if (payload.type === 'done') {
+      callbacks.onDone?.(payload)
+      return
+    }
+    if (payload.type === 'error') {
+      const message = payload.message || 'AI调用失败'
+      callbacks.onError?.(message)
+      throw new Error(message)
+    }
+  }
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary >= 0) {
+      const raw = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+      await dispatch(raw)
+      boundary = buffer.indexOf('\n\n')
+    }
+  }
+  buffer += decoder.decode()
+  if (buffer.trim()) await dispatch(buffer)
 }
 
 export const getAdminAiConfig = () =>
