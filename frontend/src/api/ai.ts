@@ -45,8 +45,12 @@ export function sendAiMessage(conversationId: number, content: string, image?: F
   const form = new FormData()
   if (content) form.append('content', content)
   if (image) form.append('image', image)
+  // AI 生成（尤其带工具调用或推理模型）可能耗时数十秒，远超全局 10s 超时，
+  // 单独放宽，避免前端提前超时报错而后端其实已成功保存消息。
   return unwrap<AiAssistantResponse>(
-    http.post<unknown, ApiResponse<AiAssistantResponse>>(`/ai/conversations/${conversationId}/messages`, form)
+    http.post<unknown, ApiResponse<AiAssistantResponse>>(
+      `/ai/conversations/${conversationId}/messages`, form, { timeout: 120000 }
+    )
   )
 }
 
