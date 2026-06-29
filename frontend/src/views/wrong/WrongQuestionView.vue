@@ -44,36 +44,43 @@
     </el-form>
 
     <el-table :data="list" v-loading="loading" border stripe>
-      <el-table-column prop="title" label="标题" min-width="140" />
-      <el-table-column prop="subject" label="科目" width="100" />
+      <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="subject" label="科目" width="120" />
       <el-table-column prop="difficulty" label="难度" width="90">
         <template #default="{ row }">{{ difficultyText(row.difficulty) }}</template>
       </el-table-column>
-      <el-table-column prop="masteryStatus" label="掌握度" width="110">
+      <el-table-column prop="masteryStatus" label="掌握度" width="120">
         <template #default="{ row }">
-          <el-tag :type="masteryType(row.masteryStatus)">{{ masteryText(row.masteryStatus) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="createdAt" label="创建时间" width="170" />
-      <el-table-column label="操作" width="340" fixed="right">
-        <template #default="{ row }">
-          <el-select :model-value="row.masteryStatus" size="small" style="width: 110px" @change="(v: string) => changeMastery(row, v)">
+          <el-select
+            :model-value="row.masteryStatus"
+            size="small"
+            class="mastery-select"
+            :class="masterySelectClass(row.masteryStatus)"
+            @change="(v: string) => changeMastery(row, v)"
+          >
             <el-option label="未复习" value="UNREVIEWED" />
             <el-option label="复习中" value="REVIEWING" />
             <el-option label="已掌握" value="MASTERED" />
           </el-select>
-          <el-button v-if="row.imageUrl" size="small" @click="viewImage(row)">
-            <el-icon><Picture /></el-icon>
-            <span>查看图片</span>
-          </el-button>
-          <el-button size="small" @click="openEdit(row)">
-            <el-icon><Edit /></el-icon>
-            <span>编辑</span>
-          </el-button>
-          <el-button size="small" type="danger" @click="remove(row)">
-            <el-icon><Delete /></el-icon>
-            <span>删除</span>
-          </el-button>
+        </template>
+      </el-table-column>
+      <el-table-column prop="createdAt" label="创建时间" width="170" />
+      <el-table-column label="操作" width="230" fixed="right">
+        <template #default="{ row }">
+          <div class="action-buttons">
+              <el-button v-if="row.imageUrl" size="small" @click="viewImage(row)">
+                <el-icon><Picture /></el-icon>
+                <span>查看图片</span>
+              </el-button>
+              <el-button size="small" @click="openEdit(row)">
+                <el-icon><Edit /></el-icon>
+                <span>编辑</span>
+              </el-button>
+              <el-button size="small" type="danger" @click="remove(row)">
+                <el-icon><Delete /></el-icon>
+                <span>删除</span>
+              </el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -179,6 +186,9 @@ function masteryType(s: string) {
 }
 function masteryText(s: string) {
   return s === 'MASTERED' ? '已掌握' : s === 'REVIEWING' ? '复习中' : '未复习'
+}
+function masterySelectClass(s: string) {
+  return s === 'MASTERED' ? 'is-mastered' : s === 'REVIEWING' ? 'is-reviewing' : 'is-unreviewed'
 }
 function difficultyText(s: string) {
   return s === 'EASY' ? '简单' : s === 'HARD' ? '困难' : '中等'
@@ -296,6 +306,8 @@ function onPreviewClose() {
 }
 
 function onEditClose() {
+  imageFile.value = null
+  fileList.value = []
   if (editImageUrl.value) {
     URL.revokeObjectURL(editImageUrl.value)
     editImageUrl.value = ''
@@ -341,6 +353,55 @@ onMounted(async () => {
 <style scoped>
 .page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
+.action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.mastery-select {
+  width: 104px;
+  flex: none;
+}
+.mastery-select :deep(.el-select__wrapper) {
+  min-height: 28px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 1px var(--line) inset !important;
+}
+.mastery-select :deep(.el-select__suffix) {
+  display: none;
+}
+.mastery-select :deep(.el-select__placeholder) {
+  font-weight: 600;
+}
+.mastery-select.is-unreviewed :deep(.el-select__wrapper) {
+  background: var(--ink-blue-soft) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-blue) 34%, transparent) inset !important;
+}
+.mastery-select.is-unreviewed :deep(.el-select__placeholder),
+.mastery-select.is-unreviewed :deep(.el-select__caret) {
+  color: var(--ink-blue) !important;
+}
+.mastery-select.is-reviewing :deep(.el-select__wrapper) {
+  background: var(--gold-soft) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 38%, transparent) inset !important;
+}
+.mastery-select.is-reviewing :deep(.el-select__placeholder),
+.mastery-select.is-reviewing :deep(.el-select__caret) {
+  color: var(--gold) !important;
+}
+.mastery-select.is-mastered :deep(.el-select__wrapper) {
+  background: var(--lamp-soft) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lamp) 34%, transparent) inset !important;
+}
+.mastery-select.is-mastered :deep(.el-select__placeholder),
+.mastery-select.is-mastered :deep(.el-select__caret) {
+  color: var(--lamp) !important;
+}
+.action-buttons :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
 .current-image { margin-top: 10px; }
 .current-image__label { display: block; font-size: 12px; color: var(--ink-faint); margin-bottom: 6px; }
 .current-image__img { width: 160px; height: 120px; border: 1px solid var(--line); border-radius: 6px; }

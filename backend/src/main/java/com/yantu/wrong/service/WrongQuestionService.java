@@ -209,63 +209,74 @@ public class WrongQuestionService {
                 .orderByDesc(WrongQuestion::getCreatedAt);
         List<WrongQuestion> questions = wrongQuestionMapper.selectList(wrapper);
 
+        String generatedAt = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        long masteredCount = questions.stream().filter(q -> "MASTERED".equals(q.getMasteryStatus())).count();
+        long reviewingCount = questions.stream().filter(q -> "REVIEWING".equals(q.getMasteryStatus())).count();
+        long unreviewedCount = questions.size() - masteredCount - reviewingCount;
+
         StringBuilder html = new StringBuilder();
         html.append("<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">");
         html.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-        html.append("<title>我的错题本</title><style>");
-        html.append("body{font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;");
-        html.append("max-width:880px;margin:32px auto;padding:0 20px;color:#222;line-height:1.7;}");
-        html.append("h1{font-size:24px;border-bottom:2px solid #c0392b;padding-bottom:10px;}");
-        html.append(".meta{color:#888;font-size:13px;margin-bottom:24px;}");
-        html.append(".empty{color:#999;padding:40px 0;text-align:center;}");
-        html.append(".card{border:1px solid #eee;border-radius:10px;padding:18px 20px;margin-bottom:18px;");
-        html.append("box-shadow:0 1px 3px rgba(0,0,0,.04);page-break-inside:avoid;}");
-        html.append(".card h2{margin:0 0 8px;font-size:18px;}");
-        html.append(".tags{margin-bottom:10px;}.tags span{display:inline-block;font-size:12px;");
-        html.append("background:#f4f4f5;color:#666;border-radius:10px;padding:2px 10px;margin-right:6px;}");
-        html.append(".tag-hard{background:#fdecea;color:#c0392b;}");
-        html.append(".tag-medium{background:#fff7e6;color:#b8860b;}");
-        html.append(".tag-easy{background:#eefcf3;color:#2e7d32;}");
-        html.append(".section-label{font-weight:600;color:#555;margin-top:10px;}");
-        html.append(".section-body{white-space:pre-wrap;word-break:break-word;}");
-        html.append("img{max-width:100%;border-radius:6px;margin-top:8px;border:1px solid #eee;}");
-        html.append("@media print{.card{break-inside:avoid;}}");
-        html.append("</style></head><body>");
-        html.append("<h1>我的错题本</h1>");
-        html.append("<div class=\"meta\">共 ").append(questions.size()).append(" 道错题 · 生成于 ")
-                .append(escape(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))).append("</div>");
+        html.append("<title>错题复盘档案</title><style>");
+        html.append(":root{--paper:#f7f1e6;--surface:#fffaf2;--ink:#241f1a;--muted:#7f7467;--line:#eadfce;");
+        html.append("--seal:#b63a2b;--seal-soft:#f6ded8;--gold:#b7821d;--gold-soft:#fff2d6;--green:#2f7d55;--green-soft:#e4f5ea;--blue:#49677d;--blue-soft:#e8f0f6;--slate:#6b6472;--slate-soft:#eeeaf1;}");
+        html.append("*{box-sizing:border-box;}body{margin:0;background:linear-gradient(180deg,#f1e6d6 0,#faf6ee 36%,#f7f1e6 100%);");
+        html.append("color:var(--ink);font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.72;}");
+        html.append(".export-shell{max-width:960px;margin:0 auto;padding:38px 24px 56px;}");
+        html.append(".hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;padding:30px 34px;background:var(--surface);box-shadow:0 24px 70px rgba(94,66,32,.12);}");
+        html.append(".hero:after{content:'研';position:absolute;right:28px;top:18px;width:82px;height:82px;border:3px solid var(--seal);border-radius:18px;color:var(--seal);opacity:.12;font-family:serif;font-size:48px;font-weight:700;display:grid;place-items:center;transform:rotate(-9deg);}");
+        html.append(".eyebrow{margin:0 0 8px;color:var(--seal);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;}");
+        html.append("h1{margin:0;font-family:'Noto Serif SC','Source Han Serif SC','Songti SC',serif;font-size:34px;line-height:1.18;letter-spacing:.02em;}");
+        html.append(".hero-note{max-width:620px;margin:12px 0 0;color:var(--muted);font-size:14px;}");
+        html.append(".meta{margin-top:16px;color:var(--muted);font-size:13px;}");
+        html.append(".summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px;}");
+        html.append(".summary-item{border:1px solid var(--line);border-radius:16px;padding:13px 14px;background:#fffdf8;}");
+        html.append(".summary-label{display:block;color:var(--muted);font-size:12px;}.summary-value{display:block;margin-top:3px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;}");
+        html.append(".archive{margin-top:24px;}.question-card{position:relative;border:1px solid var(--line);border-radius:20px;padding:22px 24px 20px;margin-bottom:18px;background:rgba(255,250,242,.94);box-shadow:0 10px 34px rgba(87,62,33,.08);page-break-inside:avoid;break-inside:avoid;}");
+        html.append(".question-card:before{content:'';position:absolute;left:0;top:20px;bottom:20px;width:4px;border-radius:0 999px 999px 0;background:var(--seal);}");
+        html.append(".question-title{margin:0 0 10px;font-family:'Noto Serif SC','Source Han Serif SC','Songti SC',serif;font-size:20px;line-height:1.35;}");
+        html.append(".tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}.tag{display:inline-flex;align-items:center;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:650;border:1px solid transparent;background:#f4efe6;color:var(--muted);}");
+        html.append(".tag-subject{background:var(--blue-soft);color:var(--blue);}.tag-hard{background:var(--seal-soft);color:var(--seal);}.tag-medium{background:var(--gold-soft);color:var(--gold);}.tag-easy{background:var(--green-soft);color:var(--green);}");
+        html.append(".tag-mastered{background:var(--green-soft);color:var(--green);}.tag-reviewing{background:var(--gold-soft);color:var(--gold);}.tag-unreviewed{background:var(--slate-soft);color:var(--slate);}");
+        html.append(".qa-section{padding-top:12px;margin-top:12px;border-top:1px dashed var(--line);}.section-label{margin-bottom:5px;color:var(--seal);font-size:13px;font-weight:700;letter-spacing:.08em;}");
+        html.append(".section-body{white-space:pre-wrap;word-break:break-word;color:#322b24;}");
+        html.append("img{max-width:100%;border-radius:14px;margin-top:14px;border:1px solid var(--line);box-shadow:0 8px 22px rgba(36,31,26,.08);}");
+        html.append(".empty{border:1px dashed var(--line);border-radius:20px;padding:42px 24px;text-align:center;color:var(--muted);background:rgba(255,250,242,.72);}");
+        html.append("@media(max-width:720px){.export-shell{padding:22px 14px 36px;}.hero{padding:24px 20px;border-radius:18px;}h1{font-size:28px;}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.question-card{padding:19px 18px 18px;}}");
+        html.append("@media print{body{background:#fff;}.export-shell{max-width:none;padding:0;}.hero,.question-card,.empty{box-shadow:none;background:#fff;}.hero{border-radius:0;border-width:0 0 2px 0;padding:0 0 18px;}.hero:after{display:none;}.question-card{border-radius:10px;margin-bottom:14px;}.summary-grid{grid-template-columns:repeat(4,1fr);}.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}");
+        html.append("</style></head><body><main class=\"export-shell\">");
+        html.append("<section class=\"hero\"><p class=\"eyebrow\">YANTU REVIEW ARCHIVE</p><h1>错题复盘档案</h1>");
+        html.append("<p class=\"hero-note\">把错过的题目整理成一份可离线保存、打印和复盘的学习档案。</p>");
+        html.append("<div class=\"summary-grid\">");
+        html.append(summaryItem("错题总数", questions.size() + " 道"));
+        html.append(summaryItem("已掌握", masteredCount + " 道"));
+        html.append(summaryItem("复习中", reviewingCount + " 道"));
+        html.append(summaryItem("未复习", unreviewedCount + " 道"));
+        html.append("</div><div class=\"meta\">生成于 ").append(escape(generatedAt)).append("</div></section>");
+        html.append("<section class=\"archive\">");
 
         if (questions.isEmpty()) {
-            html.append("<div class=\"empty\">暂无错题</div>");
+            html.append("<div class=\"empty\">暂无符合条件的错题，可以调整筛选条件后重新导出。</div>");
         } else {
             for (WrongQuestion q : questions) {
-                html.append("<div class=\"card\">");
-                html.append("<h2>").append(escape(safe(q.getTitle()))).append("</h2>");
+                html.append("<article class=\"question-card\">");
+                html.append("<h2 class=\"question-title\">").append(escape(safe(q.getTitle()))).append("</h2>");
                 html.append("<div class=\"tags\">");
-                html.append(tag("科目·" + safe(q.getSubject()), ""));
+                html.append(tag("科目 · " + safe(q.getSubject()), "tag-subject"));
                 html.append(tag(difficultyText(q.getDifficulty()), "tag-" + q.getDifficulty().toLowerCase()));
-                html.append(tag(masteryText(q.getMasteryStatus()), ""));
+                html.append(tag(masteryText(q.getMasteryStatus()), masteryClass(q.getMasteryStatus())));
                 html.append("</div>");
-                if (StringUtils.hasText(q.getContent())) {
-                    html.append("<div class=\"section-label\">题目</div>");
-                    html.append("<div class=\"section-body\">").append(escape(q.getContent())).append("</div>");
-                }
+                appendSection(html, "题目", q.getContent());
                 String img = inlineImage(q.getImageUrl());
                 if (img != null) {
                     html.append(img);
                 }
-                if (StringUtils.hasText(q.getAnswer())) {
-                    html.append("<div class=\"section-label\">答案</div>");
-                    html.append("<div class=\"section-body\">").append(escape(q.getAnswer())).append("</div>");
-                }
-                if (StringUtils.hasText(q.getAnalysis())) {
-                    html.append("<div class=\"section-label\">解析</div>");
-                    html.append("<div class=\"section-body\">").append(escape(q.getAnalysis())).append("</div>");
-                }
-                html.append("</div>");
+                appendSection(html, "答案", q.getAnswer());
+                appendSection(html, "解析", q.getAnalysis());
+                html.append("</article>");
             }
         }
-        html.append("</body></html>");
+        html.append("</section></main></body></html>");
         return html.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 
@@ -295,8 +306,25 @@ public class WrongQuestionService {
         };
     }
 
+    private String summaryItem(String label, String value) {
+        return "<div class=\"summary-item\"><span class=\"summary-label\">" + escape(label)
+                + "</span><span class=\"summary-value\">" + escape(value) + "</span></div>";
+    }
+
+    private void appendSection(StringBuilder html, String label, String body) {
+        if (!StringUtils.hasText(body)) {
+            return;
+        }
+        html.append("<section class=\"qa-section\"><div class=\"section-label\">")
+                .append(escape(label))
+                .append("</div><div class=\"section-body\">")
+                .append(escape(body))
+                .append("</div></section>");
+    }
+
     private String tag(String text, String extraClass) {
-        return "<span class=\"" + extraClass + "\">" + escape(text) + "</span>";
+        String classes = StringUtils.hasText(extraClass) ? "tag " + extraClass : "tag";
+        return "<span class=\"" + classes + "\">" + escape(text) + "</span>";
     }
 
     private String difficultyText(String difficulty) {
@@ -305,6 +333,10 @@ public class WrongQuestionService {
 
     private String masteryText(String mastery) {
         return "MASTERED".equals(mastery) ? "已掌握" : "REVIEWING".equals(mastery) ? "复习中" : "未复习";
+    }
+
+    private String masteryClass(String mastery) {
+        return "MASTERED".equals(mastery) ? "tag-mastered" : "REVIEWING".equals(mastery) ? "tag-reviewing" : "tag-unreviewed";
     }
 
     private String safe(String value) {
