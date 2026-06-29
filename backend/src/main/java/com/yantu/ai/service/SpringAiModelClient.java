@@ -3,6 +3,8 @@ package com.yantu.ai.service;
 import com.yantu.ai.entity.AiConfig;
 import com.yantu.ai.entity.AiMessage;
 import com.yantu.common.exception.BusinessException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -26,6 +28,7 @@ import java.util.List;
 
 @Service
 public class SpringAiModelClient implements AiModelClient {
+    private static final Logger log = LoggerFactory.getLogger(SpringAiModelClient.class);
     private static final int MAX_HISTORY_MESSAGES = 12;
     private static final String SYSTEM_PROMPT = """
             你是研途助手的学习智能体，只处理学习计划、错题整理、题目识别和学习建议。
@@ -66,6 +69,8 @@ public class SpringAiModelClient implements AiModelClient {
         } catch (BusinessException ex) {
             throw ex;
         } catch (Exception ex) {
+            log.warn("AI 调用失败: baseUrl={}, model={}", config.getBaseUrl(),
+                    imagePath == null ? config.getTextModel() : config.getVisionModel(), ex);
             throw new BusinessException(HttpStatus.BAD_GATEWAY, "AI调用失败");
         }
     }
@@ -78,7 +83,7 @@ public class SpringAiModelClient implements AiModelClient {
 
     private OpenAiChatModel model(AiConfig config, String modelName) {
         OpenAiApi api = OpenAiApi.builder()
-                .baseUrl(config.getBaseUrl())
+                .baseUrl(normalizeBaseUrl(config.getBaseUrl()))
                 .apiKey(configService.apiKey(config))
                 .build();
         OpenAiChatOptions options = OpenAiChatOptions.builder()
@@ -89,6 +94,25 @@ public class SpringAiModelClient implements AiModelClient {
                 .openAiApi(api)
                 .defaultOptions(options)
                 .build();
+    }
+
+    /**
+     * Spring AI 的 OpenAiApi 默认 completionsPath 为 /v1/chat/completions，会拼到 baseUrl 之后。
+     * 多数 OpenAI 兼容厂商（如阿里云百炼）文档里的 base_url 已含 /v1，直接使用会拼成 /v1/v1/... 返回 404。
+     * 这里剥离末尾的 /v1（及多余的斜杠），由 Spring AI 自行补回 /v1。
+     */
+    static String normalizeBaseUrl(String baseUrl) {
+        if (!StringUtils.hasText(baseUrl)) {
+            return baseUrl;
+        }
+        String normalized = baseUrl.trim();
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        if (normalized.endsWith("/v1")) {
+            normalized = normalized.substring(0, normalized.length() - 3);
+        }
+        return normalized;
     }
 
     private List<Message> historyMessages(List<AiMessage> history) {

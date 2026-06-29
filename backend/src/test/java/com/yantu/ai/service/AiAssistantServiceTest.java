@@ -5,6 +5,7 @@ import com.yantu.ai.entity.AiMessage;
 import com.yantu.ai.vo.AiAssistantResponse;
 import com.yantu.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.http.HttpStatus;
 
@@ -22,7 +23,6 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
 class AiAssistantServiceTest {
     @Test
     void returnsBusinessErrorWhenAiDisabled() {
@@ -58,6 +58,37 @@ class AiAssistantServiceTest {
         assertThat(response.assistantMessage().content()).isEqualTo("好的");
         assertThat(response.toolResults()).isEmpty();
         verify(conversationService).saveAssistantMessage(eq(1L), eq(10L), anyString());
+    }
+
+    @Test
+    void buildsToolContextWithoutNullValuesWhenImageAbsent() {
+        // Spring AI 的 toolContext(Map) 断言不能含 null 值；无图片时 imagePath 为 null，不能直接放进 map。
+        AiConfigService configService = mock(AiConfigService.class);
+        AiConfig config = new AiConfig();
+        config.setEnabled(true);
+        config.setTextModel("gpt-4.1-mini");
+        config.setVisionModel("gpt-4.1-mini");
+        when(configService.requireEnabled()).thenReturn(config);
+        AiConversationService conversationService = mock(AiConversationService.class);
+        when(conversationService.messageEntities(1L, 10L)).thenReturn(List.of());
+        when(conversationService.saveUserMessage(eq(1L), eq(10L), anyString(), isNull(), isNull()))
+                .thenReturn(message(1L, "USER", "帮我制定计划"));
+        when(conversationService.saveAssistantMessage(eq(1L), eq(10L), anyString()))
+                .thenReturn(message(2L, "ASSISTANT", "好的"));
+        AiModelClient modelClient = mock(AiModelClient.class);
+        ArgumentCaptor<ToolContext> captor = ArgumentCaptor.forClass(ToolContext.class);
+        when(modelClient.chat(any(), anyList(), anyString(), isNull(), captor.capture()))
+                .thenReturn("好的");
+        AiAssistantService service = service(configService, conversationService, modelClient);
+
+        service.send(1L, 10L, "帮我制定计划", null);
+
+        ToolContext toolContext = captor.getValue();
+        assertThat(toolContext.getContext().values()).doesNotContainNull();
+        assertThat(toolContext.getContext().get(AiAssistantTools.USER_ID_KEY)).isEqualTo(1L);
+        assertThat(toolContext.getContext().get(AiAssistantTools.TOOL_RESULTS_KEY)).isNotNull();
+        // 无图片时不应出现 imagePath 键（避免 null 值）。
+        assertThat(toolContext.getContext()).doesNotContainKey(AiAssistantTools.IMAGE_PATH_KEY);
     }
 
     private AiAssistantService service(AiConfigService configService,

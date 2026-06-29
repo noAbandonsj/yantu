@@ -56,7 +56,10 @@ public class AiAssistantService {
         List<Object> toolResults = new ArrayList<>();
         Map<String, Object> contextMap = new HashMap<>();
         contextMap.put(AiAssistantTools.USER_ID_KEY, userId);
-        contextMap.put(AiAssistantTools.IMAGE_PATH_KEY, imagePath);
+        // Spring AI 的 ToolContext 不允许 null 值，无图片时不放 imagePath 键（工具侧取到 null 即可）。
+        if (imagePath != null) {
+            contextMap.put(AiAssistantTools.IMAGE_PATH_KEY, imagePath);
+        }
         contextMap.put(AiAssistantTools.TOOL_RESULTS_KEY, toolResults);
         ToolContext toolContext = new ToolContext(contextMap);
         String assistantText = modelClient.chat(config, history, content, absoluteImage, toolContext);
