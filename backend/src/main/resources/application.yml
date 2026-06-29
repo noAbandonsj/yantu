@@ -14,6 +14,17 @@ spring:
     multipart:
       max-file-size: 20MB
       max-request-size: 25MB
+  ai:
+    model:
+      # AI 模型在运行时从 ai_config 表动态构建（见 SpringAiModelClient），
+      # 禁用 spring-ai-starter-model-openai 的全部自动装配，避免启动时强制要求 spring.ai.openai.api-key。
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
 
 mybatis-plus:
   configuration:
