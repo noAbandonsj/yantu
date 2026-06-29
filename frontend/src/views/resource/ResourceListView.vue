@@ -32,12 +32,14 @@
       </el-table-column>
       <el-table-column prop="downloadCount" label="下载量" width="90" />
       <el-table-column prop="createdAt" label="上传时间" width="170" />
-      <el-table-column label="操作" width="100" fixed="right">
+      <el-table-column label="操作" width="120" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" type="primary" @click="download(row)">
-            <el-icon><Download /></el-icon>
-            <span>下载</span>
-          </el-button>
+          <div class="action-buttons">
+            <el-button size="small" type="primary" @click="download(row)">
+              <el-icon><Download /></el-icon>
+              <span>下载</span>
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -163,4 +165,14 @@ onMounted(load)
 <style scoped>
 .page { max-width: 1080px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
+.action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  white-space: nowrap;
+}
+.action-buttons :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
 </style>
