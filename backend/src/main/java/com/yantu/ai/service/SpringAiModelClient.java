@@ -8,6 +8,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
@@ -44,7 +45,7 @@ public class SpringAiModelClient implements AiModelClient {
     }
 
     @Override
-    public String chat(AiConfig config, List<AiMessage> history, String userText, Path imagePath) {
+    public String chat(AiConfig config, List<AiMessage> history, String userText, Path imagePath, ToolContext toolContext) {
         try {
             OpenAiChatModel model = model(config, imagePath == null ? config.getTextModel() : config.getVisionModel());
             List<Message> messages = new ArrayList<>();
@@ -55,6 +56,7 @@ public class SpringAiModelClient implements AiModelClient {
                     .prompt()
                     .messages(messages)
                     .tools(aiAssistantTools)
+                    .toolContext(toolContext.getContext())
                     .call()
                     .content();
             if (!StringUtils.hasText(content)) {
@@ -70,7 +72,7 @@ public class SpringAiModelClient implements AiModelClient {
 
     @Override
     public boolean test(AiConfig config) {
-        String result = chat(config, List.of(), "请回复：连接正常", null);
+        String result = chat(config, List.of(), "请回复：连接正常", null, new ToolContext(java.util.Map.of()));
         return StringUtils.hasText(result);
     }
 

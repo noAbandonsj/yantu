@@ -5,6 +5,7 @@ import com.yantu.ai.entity.AiMessage;
 import com.yantu.ai.vo.AiAssistantResponse;
 import com.yantu.ai.vo.AiMessageResponse;
 import com.yantu.common.exception.BusinessException;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,18 +31,15 @@ public class AiAssistantService {
     private final AiConfigService configService;
     private final AiConversationService conversationService;
     private final AiModelClient modelClient;
-    private final AiToolExecutionContext toolExecutionContext;
     private final Path uploadRoot;
 
     public AiAssistantService(AiConfigService configService,
                               AiConversationService conversationService,
                               AiModelClient modelClient,
-                              AiToolExecutionContext toolExecutionContext,
                               @Value("${yantu.upload.root}") String uploadRoot) {
         this.configService = configService;
         this.conversationService = conversationService;
         this.modelClient = modelClient;
-        this.toolExecutionContext = toolExecutionContext;
         this.uploadRoot = Path.of(uploadRoot);
     }
 
@@ -52,10 +53,15 @@ public class AiAssistantService {
         String imagePath = storeImage(config, image);
         conversationService.saveUserMessage(userId, conversationId, content, imagePath == null ? null : "IMAGE", imagePath);
         Path absoluteImage = imagePath == null ? null : uploadRoot.resolve(imagePath).normalize();
-        AiToolExecutionContext.Outcome<String> outcome = toolExecutionContext.execute(userId, imagePath,
-                () -> modelClient.chat(config, history, content, absoluteImage));
-        AiMessage assistant = conversationService.saveAssistantMessage(userId, conversationId, outcome.value());
-        return new AiAssistantResponse(toResponse(assistant), outcome.toolResults());
+        List<Object> toolResults = new ArrayList<>();
+        Map<String, Object> contextMap = new HashMap<>();
+        contextMap.put(AiAssistantTools.USER_ID_KEY, userId);
+        contextMap.put(AiAssistantTools.IMAGE_PATH_KEY, imagePath);
+        contextMap.put(AiAssistantTools.TOOL_RESULTS_KEY, toolResults);
+        ToolContext toolContext = new ToolContext(contextMap);
+        String assistantText = modelClient.chat(config, history, content, absoluteImage, toolContext);
+        AiMessage assistant = conversationService.saveAssistantMessage(userId, conversationId, assistantText);
+        return new AiAssistantResponse(toResponse(assistant), List.copyOf(toolResults));
     }
 
     private String storeImage(AiConfig config, MultipartFile image) {

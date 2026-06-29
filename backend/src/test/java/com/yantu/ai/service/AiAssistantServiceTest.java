@@ -5,6 +5,7 @@ import com.yantu.ai.entity.AiMessage;
 import com.yantu.ai.vo.AiAssistantResponse;
 import com.yantu.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.http.HttpStatus;
 
 import java.nio.file.Path;
@@ -49,7 +50,7 @@ class AiAssistantServiceTest {
         when(conversationService.saveAssistantMessage(eq(1L), eq(10L), anyString()))
                 .thenReturn(message(2L, "ASSISTANT", "好的"));
         AiModelClient modelClient = mock(AiModelClient.class);
-        when(modelClient.chat(any(), anyList(), anyString(), isNull())).thenReturn("已创建学习计划。");
+        when(modelClient.chat(any(), anyList(), anyString(), isNull(), any(ToolContext.class))).thenReturn("已创建学习计划。");
         AiAssistantService service = service(configService, conversationService, modelClient);
 
         AiAssistantResponse response = service.send(1L, 10L, "帮我制定计划", null);
@@ -66,7 +67,6 @@ class AiAssistantServiceTest {
                 configService,
                 conversationService,
                 modelClient,
-                new AiToolExecutionContext(),
                 Path.of("D:/tmp/yantu-ai-test").toString()
         );
     }
