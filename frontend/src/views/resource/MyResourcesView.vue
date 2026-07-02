@@ -32,22 +32,24 @@
       </el-form>
 
       <el-table :data="list" v-loading="loading" border stripe>
-        <el-table-column prop="title" label="标题" min-width="160" />
-        <el-table-column prop="category" label="分类" width="120" />
-        <el-table-column prop="fileType" label="类型" width="90" />
-        <el-table-column prop="fileSize" label="大小" width="100">
+        <el-table-column prop="title" label="标题" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="category" label="分类" width="90" show-overflow-tooltip />
+        <el-table-column prop="fileType" label="类型" width="70" />
+        <el-table-column prop="fileSize" label="大小" width="84">
           <template #default="{ row }">{{ formatSize(row.fileSize) }}</template>
         </el-table-column>
-        <el-table-column prop="publishStatus" label="发布状态" width="110">
+        <el-table-column prop="publishStatus" label="发布状态" width="90">
           <template #default="{ row }">
             <el-tag :type="statusType(row.publishStatus)">{{ statusText(row.publishStatus) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="rejectReason" label="拒绝原因" min-width="140">
+        <el-table-column prop="rejectReason" label="拒绝原因" min-width="90" show-overflow-tooltip>
           <template #default="{ row }">{{ row.rejectReason || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="上传时间" width="170" />
-        <el-table-column label="操作" width="260" fixed="right">
+        <el-table-column prop="createdAt" label="上传时间" width="136" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="278">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button size="small" @click="download(row)">
@@ -177,6 +179,10 @@ function formatSize(bytes: number) {
   return (bytes / 1024 / 1024).toFixed(1) + ' MB'
 }
 
+function formatDateTime(value: string) {
+  return value ? value.replace('T', ' ').slice(0, 16) : '-'
+}
+
 function statusType(s: PrivatePublishStatus) {
   return s === 'APPROVED' ? 'success' : s === 'PENDING' ? 'warning' : s === 'REJECTED' ? 'danger' : s === 'OFFLINE' ? 'info' : ''
 }
@@ -304,10 +310,15 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 .action-buttons :deep(.el-button + .el-button) {
   margin-left: 0;
+}
+.action-buttons :deep(.el-button--small) {
+  padding-left: 9px;
+  padding-right: 9px;
 }
 </style>
