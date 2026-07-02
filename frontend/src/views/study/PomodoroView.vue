@@ -5,9 +5,20 @@
 
     <div v-if="running" class="timer-running">
       <div class="timer-display">{{ display }}</div>
-      <div class="timer-meta">科目：{{ running.subject }} · 计划 {{ running.plannedMinutes }} 分钟</div>
+      <div class="timer-meta">
+        科目：{{ running.subject }} · 计划 {{ running.plannedMinutes }} 分钟
+        <span v-if="paused" class="paused-tag">已暂停</span>
+      </div>
       <div class="timer-actions">
-        <el-button type="success" :loading="completing" @click="complete">
+        <el-button v-if="paused" type="primary" :loading="resuming" @click="resume">
+          <el-icon><VideoPlay /></el-icon>
+          <span>继续</span>
+        </el-button>
+        <el-button v-else type="warning" :loading="pausing" @click="pause">
+          <el-icon><VideoPause /></el-icon>
+          <span>暂停</span>
+        </el-button>
+        <el-button type="success" :loading="completing" :disabled="paused" @click="complete">
           <el-icon><Check /></el-icon>
           <span>完成</span>
         </el-button>
@@ -60,15 +71,15 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Check, Close, VideoPlay } from '@element-plus/icons-vue'
+import { Check, Close, VideoPlay, VideoPause } from '@element-plus/icons-vue'
 import { usePomodoro } from '../../composables/usePomodoro'
 import PageHeader from '../../components/PageHeader.vue'
 import { useSettingsStore } from '../../stores/settings'
 import { listPlans, type Plan } from '../../api/plans'
 
 const {
-  running, display, starting, completing, cancelling,
-  start, complete, cancel,
+  running, display, paused, starting, completing, cancelling, pausing, resuming,
+  start, complete, cancel, pause, resume,
 } = usePomodoro()
 const settings = useSettingsStore()
 const activePlans = ref<Plan[]>([])
@@ -125,6 +136,16 @@ function onStart() {
   letter-spacing: 0.02em;
 }
 .timer-meta { color: var(--ink-faint); margin: 14px 0 28px; font-size: var(--fs-sm); }
+.paused-tag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-bg, #fff3e0);
+  color: var(--warning-text, #d97706);
+  font-size: 12px;
+  font-weight: 600;
+}
 .timer-actions { display: flex; gap: 12px; justify-content: center; }
 .timer-start { padding: 20px 0; }
 .unit { margin-left: 8px; color: var(--ink-faint); }

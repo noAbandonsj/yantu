@@ -116,6 +116,8 @@ CREATE TABLE study_record (
   start_time DATETIME NOT NULL,
   end_time DATETIME NULL,
   duration_minutes INT NULL,
+  paused_at DATETIME NULL,
+  paused_seconds INT NOT NULL DEFAULT 0,
   study_date DATE NOT NULL,
   remark VARCHAR(500) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -163,6 +165,22 @@ CREATE TABLE wrong_question (
   KEY idx_wrong_question_user_mastery (user_id, mastery_status)
 ) ENGINE=InnoDB;
 
+CREATE TABLE private_resource (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(100) NOT NULL,
+  category VARCHAR(50) NOT NULL,
+  description VARCHAR(500) NULL,
+  original_name VARCHAR(255) NOT NULL,
+  storage_path VARCHAR(500) NOT NULL,
+  file_size BIGINT NOT NULL,
+  file_type VARCHAR(20) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_private_resource_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
+  KEY idx_private_resource_user_time (user_id, created_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE resource (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   title VARCHAR(120) NOT NULL,
@@ -177,11 +195,13 @@ CREATE TABLE resource (
   reject_reason VARCHAR(300) NULL,
   reviewer_id BIGINT NULL,
   reviewed_at DATETIME NULL,
+  source_private_resource_id BIGINT NULL,
   download_count INT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_resource_uploader FOREIGN KEY (uploader_id) REFERENCES sys_user(id),
   CONSTRAINT fk_resource_reviewer FOREIGN KEY (reviewer_id) REFERENCES sys_user(id),
+  CONSTRAINT fk_resource_source_private FOREIGN KEY (source_private_resource_id) REFERENCES private_resource(id) ON DELETE SET NULL,
   CONSTRAINT ck_resource_status CHECK (status IN ('PENDING','APPROVED','REJECTED','OFFLINE')),
   KEY idx_resource_status_time (status, created_at),
   KEY idx_resource_uploader_time (uploader_id, created_at)

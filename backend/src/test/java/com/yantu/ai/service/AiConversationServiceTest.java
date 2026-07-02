@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -94,5 +95,37 @@ class AiConversationServiceTest {
 
         assertThat(messages).hasSize(1);
         assertThat(messages.get(0).content()).isEqualTo("回复");
+    }
+
+    @Test
+    void deletesOwnedConversation() {
+        AiConversationMapper conversationMapper = mock(AiConversationMapper.class);
+        AiMessageMapper messageMapper = mock(AiMessageMapper.class);
+        AiConversation conversation = new AiConversation();
+        conversation.setId(10L);
+        conversation.setUserId(7L);
+        conversation.setTitle("会话");
+        when(conversationMapper.selectOne(any())).thenReturn(conversation);
+
+        AiConversationService service = new AiConversationService(conversationMapper, messageMapper);
+
+        service.delete(7L, 10L);
+
+        verify(conversationMapper).deleteById(10L);
+        verify(messageMapper, never()).delete(any());
+    }
+
+    @Test
+    void rejectsDeletingOtherUsersConversation() {
+        AiConversationMapper conversationMapper = mock(AiConversationMapper.class);
+        AiMessageMapper messageMapper = mock(AiMessageMapper.class);
+        when(conversationMapper.selectOne(any())).thenReturn(null);
+
+        AiConversationService service = new AiConversationService(conversationMapper, messageMapper);
+
+        assertThatThrownBy(() -> service.delete(7L, 99L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("AI会话不存在");
+        verify(conversationMapper, never()).deleteById(99L);
     }
 }

@@ -45,6 +45,9 @@ export const createAiConversation = (title?: string) =>
 export const listAiMessages = (id: number) =>
   unwrap<AiMessage[]>(http.get<unknown, ApiResponse<AiMessage[]>>(`/ai/conversations/${id}/messages`))
 
+export const deleteAiConversation = (id: number) =>
+  unwrap<null>(http.delete<unknown, ApiResponse<null>>(`/ai/conversations/${id}`))
+
 export async function streamAiMessage(
   conversationId: number,
   content: string,

@@ -3,7 +3,9 @@ package com.yantu.web;
 import com.yantu.admin.controller.AdminResourceController;
 import com.yantu.admin.controller.AdminUserController;
 import com.yantu.resource.dto.ResourceUploadRequest;
+import com.yantu.resource.service.PrivateResourceService;
 import com.yantu.resource.service.ResourceService;
+import com.yantu.resource.vo.PrivateResourceResponse;
 import com.yantu.resource.vo.ResourceResponse;
 import com.yantu.security.LoginUser;
 import com.yantu.settings.controller.SystemSettingController;
@@ -39,6 +41,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -46,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ControllerContractTest {
     private ResourceService resourceService;
+    private PrivateResourceService privateResourceService;
     private WrongQuestionService wrongQuestionService;
     private SystemSettingService settingService;
     private MockMvc mockMvc;
@@ -53,12 +57,14 @@ class ControllerContractTest {
     @BeforeEach
     void setUp() {
         resourceService = mock(ResourceService.class);
+        privateResourceService = mock(PrivateResourceService.class);
         wrongQuestionService = mock(WrongQuestionService.class);
         settingService = mock(SystemSettingService.class);
         UserService userService = mock(UserService.class);
 
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new com.yantu.resource.controller.ResourceController(resourceService),
+                        new com.yantu.resource.controller.PrivateResourceController(privateResourceService),
                         new WrongQuestionController(wrongQuestionService),
                         new AdminUserController(userService),
                         new AdminResourceController(resourceService),
@@ -82,6 +88,38 @@ class ControllerContractTest {
                         .param("description", "说明"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.title").value("资料"));
+    }
+
+    @Test
+    void privateResourceRoutesUseAuthenticatedUser() throws Exception {
+        when(privateResourceService.upload(eq(2L), any(ResourceUploadRequest.class), any(MultipartFile.class)))
+                .thenReturn(new PrivateResourceResponse(10L, "私有资料", "英语", "说明", "demo.pdf",
+                        12L, "pdf", "UNPUBLISHED", null, null));
+        when(privateResourceService.requestPublish(eq(2L), eq(10L), any()))
+                .thenReturn(new PrivateResourceResponse(10L, "私有资料", "英语", "说明", "demo.pdf",
+                        12L, "pdf", "PENDING", null, null));
+
+        MockMultipartFile file = new MockMultipartFile("file", "demo.pdf", "application/pdf", "demo".getBytes());
+
+        mockMvc.perform(multipart("/api/private-resources")
+                        .file(file)
+                        .param("title", "私有资料")
+                        .param("category", "英语")
+                        .param("description", "说明"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.publishStatus").value("UNPUBLISHED"));
+
+        mockMvc.perform(post("/api/private-resources/10/publish-requests")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "title": "公开资料",
+                                  "category": "英语",
+                                  "description": "公开说明"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.publishStatus").value("PENDING"));
     }
 
     @Test

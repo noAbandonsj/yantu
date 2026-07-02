@@ -2,6 +2,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   getRunning, startTimer, completeTimer, cancelTimer,
+  pauseTimer, resumeTimer,
   type StudyRecord, type TimerStartRequest
 } from '../api/study'
 
@@ -11,6 +12,8 @@ const remaining = ref(0)
 const starting = ref(false)
 const completing = ref(false)
 const cancelling = ref(false)
+const pausing = ref(false)
+const resuming = ref(false)
 let tickHandle: ReturnType<typeof setInterval> | null = null
 
 const display = computed(() => {
@@ -20,17 +23,23 @@ const display = computed(() => {
 })
 
 const isActive = computed(() => running.value != null)
+const paused = computed(() => running.value?.pausedAt != null)
 
 function errMsg(err: unknown, fallback: string) {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback
 }
 
-// 按服务器 startTime 计算剩余，保证刷新后依然正确。
+// 按服务器 startTime 与暂停状态计算剩余，保证刷新与暂停后依然正确。
 function recompute() {
   if (!running.value) return
-  const elapsed = Math.floor((Date.now() - Date.parse(running.value.startTime)) / 1000)
+  const wall = Math.floor((Date.now() - Date.parse(running.value.startTime)) / 1000)
+  const pausedSeconds = running.value.pausedSeconds ?? 0
+  const currentPause = running.value.pausedAt
+    ? Math.floor((Date.now() - Date.parse(running.value.pausedAt)) / 1000)
+    : 0
+  const focused = Math.max(0, wall - pausedSeconds - currentPause)
   const total = (running.value.plannedMinutes ?? 0) * 60
-  remaining.value = Math.max(0, total - elapsed)
+  remaining.value = Math.max(0, total - focused)
 }
 
 function startTick() {
@@ -50,7 +59,7 @@ async function loadRunning() {
     running.value = await getRunning()
     if (running.value) {
       recompute()
-      startTick()
+      if (!running.value.pausedAt) startTick()
     }
   } catch (err: unknown) {
     ElMessage.error('加载运行中的番茄钟失败')
@@ -101,10 +110,41 @@ async function cancel() {
   }
 }
 
+async function pause() {
+  if (!running.value || running.value.pausedAt) return
+  pausing.value = true
+  try {
+    running.value = await pauseTimer(running.value.id)
+    recompute()
+    stopTick()
+    ElMessage.success('已暂停')
+  } catch (err: unknown) {
+    ElMessage.error(errMsg(err, '暂停失败'))
+  } finally {
+    pausing.value = false
+  }
+}
+
+async function resume() {
+  if (!running.value || !running.value.pausedAt) return
+  resuming.value = true
+  try {
+    running.value = await resumeTimer(running.value.id)
+    recompute()
+    startTick()
+    ElMessage.success('已继续')
+  } catch (err: unknown) {
+    ElMessage.error(errMsg(err, '继续失败'))
+  } finally {
+    resuming.value = false
+  }
+}
+
 export function usePomodoro() {
   return {
-    running, remaining, display, isActive,
-    starting, completing, cancelling,
-    start, complete, cancel, loadRunning, stopTick,
+    running, remaining, display, isActive, paused,
+    starting, completing, cancelling, pausing, resuming,
+    start, complete, cancel, pause, resume,
+    loadRunning, stopTick,
   }
 }

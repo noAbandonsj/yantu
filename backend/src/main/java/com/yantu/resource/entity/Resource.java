@@ -21,6 +21,7 @@ public class Resource {
     private String rejectReason;
     private Long reviewerId;
     private LocalDateTime reviewedAt;
+    private Long sourcePrivateResourceId;
     private Integer downloadCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

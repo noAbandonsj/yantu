@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,6 +53,13 @@ public class AiAssistantController {
     public ApiResponse<List<AiMessageResponse>> messages(@AuthenticationPrincipal LoginUser user,
                                                          @PathVariable Long id) {
         return ApiResponse.success(conversationService.messages(user.id(), id));
+    }
+
+    @DeleteMapping("/conversations/{id}")
+    public ApiResponse<Void> deleteConversation(@AuthenticationPrincipal LoginUser user,
+                                                @PathVariable Long id) {
+        conversationService.delete(user.id(), id);
+        return ApiResponse.success(null);
     }
 
     @PostMapping(value = "/conversations/{id}/messages", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

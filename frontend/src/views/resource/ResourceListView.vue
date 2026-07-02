@@ -2,9 +2,9 @@
   <div class="page">
     <PageHeader title="资料中心" subtitle="共享与下载学习资料，互助前行">
       <template #actions>
-        <el-button type="primary" @click="uploadVisible = true">
+        <el-button type="primary" @click="$router.push('/resources/mine')">
           <el-icon><Upload /></el-icon>
-          <span>上传资料</span>
+          <span>去我的资料上传</span>
         </el-button>
       </template>
     </PageHeader>
@@ -55,51 +55,21 @@
       @size-change="load"
     />
 
-    <el-dialog v-model="uploadVisible" title="上传资料" width="500px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
-        <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
-        <el-form-item label="分类" prop="category"><el-input v-model="form.category" /></el-form-item>
-        <el-form-item label="描述"><el-input v-model="form.description" type="textarea" :rows="2" /></el-form-item>
-        <el-form-item label="文件">
-          <el-upload :auto-upload="false" :on-change="onFile" :on-remove="onRemove" :limit="1" :file-list="fileList" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.md,.txt">
-            <el-button>
-              <el-icon><Paperclip /></el-icon>
-              <span>选择文件</span>
-            </el-button>
-          </el-upload>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="uploadVisible = false">取消</el-button>
-        <el-button type="primary" :loading="uploading" @click="upload">上传</el-button>
-      </template>
-    </el-dialog>
   </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
-import { Search, Upload, Download, Paperclip } from '@element-plus/icons-vue'
-import { listApprovedResources, uploadResource, downloadResource, type ResourceItem, type ResourceQuery } from '../../api/resources'
+import { ElMessage } from 'element-plus'
+import { Search, Upload, Download } from '@element-plus/icons-vue'
+import { listApprovedResources, downloadResource, type ResourceItem, type ResourceQuery } from '../../api/resources'
 import PageHeader from '../../components/PageHeader.vue'
 
 const list = ref<ResourceItem[]>([])
 const loading = ref(false)
 const total = ref(0)
 const query = reactive<ResourceQuery>({ page: 1, size: 10 })
-
-const uploadVisible = ref(false)
-const uploading = ref(false)
-const formRef = ref<FormInstance>()
-const file = ref<File | null>(null)
-const fileList = ref<UploadFile[]>([])
-const form = reactive({ title: '', category: '', description: '' })
-const rules: FormRules = {
-  title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
-  category: [{ required: true, message: '请输入分类', trigger: 'blur' }]
-}
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return bytes + ' B'
@@ -117,37 +87,6 @@ async function load() {
     ElMessage.error('加载失败')
   } finally {
     loading.value = false
-  }
-}
-
-function onFile(f: UploadFile) {
-  file.value = f.raw ?? null
-}
-function onRemove() {
-  file.value = null
-}
-
-async function upload() {
-  if (!formRef.value) return
-  const valid = await formRef.value.validate().catch(() => false)
-  if (!valid) return
-  if (!file.value) {
-    ElMessage.error('请选择文件')
-    return
-  }
-  uploading.value = true
-  try {
-    await uploadResource({ title: form.title, category: form.category, description: form.description || undefined }, file.value)
-    ElMessage.success('上传成功，等待管理员审核')
-    uploadVisible.value = false
-    Object.assign(form, { title: '', category: '', description: '' })
-    file.value = null
-    fileList.value = []
-  } catch (err: unknown) {
-    const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || '上传失败'
-    ElMessage.error(message)
-  } finally {
-    uploading.value = false
   }
 }
 

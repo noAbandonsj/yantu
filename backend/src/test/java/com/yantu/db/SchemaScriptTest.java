@@ -21,6 +21,9 @@ class SchemaScriptTest {
         assertThat(sql).contains("CREATE TABLE checkin");
         assertThat(sql).contains("CREATE TABLE wrong_question");
         assertThat(sql).contains("CREATE TABLE resource");
+        assertThat(sql).contains("CREATE TABLE private_resource");
+        assertThat(sql).contains("source_private_resource_id BIGINT NULL");
+        assertThat(sql).contains("CONSTRAINT fk_private_resource_user FOREIGN KEY (user_id) REFERENCES sys_user(id)");
         assertThat(sql).contains("CREATE TABLE system_setting");
         assertThat(sql).contains("UNIQUE KEY uk_system_setting_user");
     }

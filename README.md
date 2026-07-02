@@ -113,9 +113,15 @@ mysql -u root -p < backend/src/main/resources/db/seed-dev.sql
 ```bash
 mysql -u root -p < backend/src/main/resources/db/migrate-2026-06-27-music-piano.sql
 mysql -u root -p < backend/src/main/resources/db/migrate-2026-06-28-ai-direct-tools.sql
+mysql -u root -p < backend/src/main/resources/db/migrate-2026-07-02-pomodoro-pause.sql
+mysql -u root -p < backend/src/main/resources/db/migrate-2026-07-02-private-resources.sql
 ```
 
 `migrate-2026-06-28-ai-direct-tools.sql` 会新增 AI 配置/会话/消息表，并清理上一版 AI 草稿确认功能留下的字段。
+`migrate-2026-07-02-pomodoro-pause.sql` 会为 `study_record` 增加番茄钟暂停所需的
+`paused_at` 和 `paused_seconds` 字段。
+`migrate-2026-07-02-private-resources.sql` 会新增 `private_resource` 私有资料表，并为公共
+`resource` 表增加 `source_private_resource_id`，用于从私有资料复制生成公共发布申请。
 
 种子账号（仅开发用，密码已用 BCrypt 哈希）：
 

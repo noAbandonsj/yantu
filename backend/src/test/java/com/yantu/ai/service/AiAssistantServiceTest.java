@@ -8,10 +8,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
 import reactor.core.publisher.Flux;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,6 +24,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 class AiAssistantServiceTest {
@@ -114,6 +117,26 @@ class AiAssistantServiceTest {
     }
 
     @Test
+    void streamSendRejectsImagesBelowProviderMinimumDimensions() {
+        AiConfigService configService = mock(AiConfigService.class);
+        AiConfig config = new AiConfig();
+        config.setEnabled(true);
+        config.setTextModel("qwen3.5-plus");
+        config.setVisionModel("qwen3.5-plus");
+        config.setMaxImageSizeMb(5);
+        when(configService.requireEnabled()).thenReturn(config);
+        AiConversationService conversationService = mock(AiConversationService.class);
+        when(conversationService.messageEntities(1L, 10L)).thenReturn(List.of());
+        AiModelClient modelClient = mock(AiModelClient.class);
+        AiAssistantService service = service(configService, conversationService, modelClient);
+
+        assertThatThrownBy(() -> service.streamSend(1L, 10L, "请描述这张图片", tinyPng()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("图片宽高需大于10像素");
+        verify(modelClient, never()).streamChat(any(), anyList(), anyString(), any(), any(ToolContext.class));
+    }
+
+    @Test
     void saveAssistantResponsePersistsStreamedText() {
         AiConfigService configService = mock(AiConfigService.class);
         AiConversationService conversationService = mock(AiConversationService.class);
@@ -153,5 +176,11 @@ class AiAssistantServiceTest {
         message.setContent(content);
         message.setCreatedAt(LocalDateTime.of(2026, 6, 28, 17, 30));
         return message;
+    }
+
+    private MockMultipartFile tinyPng() {
+        byte[] bytes = Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=");
+        return new MockMultipartFile("image", "tiny.png", "image/png", bytes);
     }
 }

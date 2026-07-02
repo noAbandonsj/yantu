@@ -18,7 +18,7 @@
 - 集中管理错题及复习备注，支持按科目筛选。
 - 通过 AI 助手直接创建学习计划，并从题目文字或图片创建错题记录。
 - 以图表方式展示学习时长、打卡天数和计划完成情况。
-- 提供资料上传、下载和后台维护功能。
+- 提供个人私有资料上传、资料中心公共下载和后台审核维护功能。
 
 ## 1.3 项目范围
 
@@ -28,7 +28,7 @@
 
 | **角色** | **主要权限**                                                                               |
 |----------|--------------------------------------------------------------------------------------------|
-| 学生     | 注册、登录、维护个人资料；管理个人学习计划、打卡、学习记录、错题和资料；使用 AI 助手；查看个人统计数据。 |
+| 学生     | 注册、登录、维护个人资料；管理个人学习计划、打卡、学习记录、错题和私有资料；使用 AI 助手；查看个人统计数据。 |
 | 管理员   | 登录后台；查看和管理用户；审核、下架或删除资料；配置全站 AI 服务；使用 AI 助手；查看平台基础统计数据。   |
 
 权限规则：学生只能访问和修改本人数据；管理员账号使用同一用户表，通过角色字段区分，不单独建立管理员表。
@@ -93,10 +93,11 @@
 
 | **功能** | **需求说明**                             | **关键规则**                               |
 |----------|------------------------------------------|--------------------------------------------|
-| 资料列表 | 按标题、科目和分类检索可用资料。         | 仅展示状态为“已发布”的资料。               |
-| 上传资料 | 学生或管理员上传 PDF、Word、图片等资料。 | 限制文件类型和大小；文件名由系统重新生成。 |
-| 下载资料 | 下载已发布资料并累计下载次数。           | 下载前校验登录状态和资料状态。             |
-| 资料管理 | 管理员审核、发布、下架或删除资料。       | 删除文件时同步清理存储文件。               |
+| 我的资料 | 学生上传并管理个人私有资料。             | 默认仅本人可见；可下载、删除或申请发布。   |
+| 申请发布 | 从私有资料复制生成公共资料审核申请。     | 待审核或已发布时不可重复申请。             |
+| 资料列表 | 按标题、科目和分类检索公共可用资料。     | 仅展示状态为“已发布”的公共资料。           |
+| 下载资料 | 下载已发布公共资料并累计下载次数。       | 下载前校验登录状态和资料状态。             |
+| 资料管理 | 管理员审核、发布、下架或删除公共资料。   | 删除公共资料时同步清理公共副本文件。       |
 
 ## 3.8 管理后台
 
@@ -137,7 +138,8 @@
 | 番茄钟    | /pomodoro         | 专注计时、计划关联和历史记录。         |
 | 错题本    | /wrong-questions  | 错题列表、筛选、新增和编辑。           |
 | 学习统计  | /statistics       | 周/月统计、科目占比和计划进度。        |
-| 资料中心  | /resources        | 资料检索、上传和下载。                 |
+| 资料中心  | /resources        | 公共资料检索和下载。                   |
+| 我的资料  | /resources/mine   | 私有资料上传、下载、删除和申请发布。   |
 | AI 助手   | /ai-assistant     | 对话、计划创建和错题创建。             |
 | 个人中心  | /profile          | 个人资料和密码修改。                   |
 | 系统设置  | /settings         | 科目、音乐、默认学习偏好和主题设置。   |
@@ -190,9 +192,10 @@
 | system_setting | 用户系统设置         | id, user_id, subjects_json, default_subject, music_id, music_enabled, default_pomodoro_minutes, theme, created_at, updated_at |
 | study_plan     | 学习计划             | id, user_id, title, subject, daily_target_minutes, status, remark, created_at, updated_at；start_date、target_date 为兼容旧表结构保留字段，不对页面/API 暴露 |
 | checkin        | 每日打卡             | id, user_id, checkin_date, study_minutes, remark, created_at                                                              |
-| study_record   | 番茄钟和手动学习记录 | id, user_id, plan_id, subject, record_type, start_time, end_time, duration_minutes, study_date, remark                    |
+| study_record   | 番茄钟和手动学习记录 | id, user_id, plan_id, subject, record_type, start_time, end_time, duration_minutes, paused_at, paused_seconds, study_date, remark |
 | wrong_question | 错题记录             | id, user_id, subject, title, content, answer, analysis, image_url, mastery_status, created_at, updated_at                 |
-| resource       | 学习资料             | id, title, category, description, original_name, storage_path, file_size, uploader_id, status, download_count, created_at |
+| private_resource | 私有学习资料       | id, user_id, title, category, description, original_name, storage_path, file_size, file_type, created_at, updated_at |
+| resource       | 公共学习资料         | id, title, category, description, original_name, storage_path, file_size, uploader_id, status, download_count, source_private_resource_id, created_at |
 | ai_config      | 全站 AI 配置         | id, enabled, provider, base_url, api_key_cipher, api_key_mask, text_model, vision_model, timeout_seconds, max_image_size_mb, updated_by, created_at, updated_at |
 | ai_conversation | AI 会话             | id, user_id, title, created_at, updated_at |
 | ai_message     | AI 消息              | id, conversation_id, user_id, role, content, attachment_type, attachment_path, created_at |
@@ -236,6 +239,7 @@
 | 错题本     | /api/wrong-questions  |
 | 学习统计   | /api/statistics       |
 | 资料中心   | /api/resources        |
+| 我的资料   | /api/private-resources |
 | AI 助手    | /api/ai               |
 | 管理后台   | /api/admin            |
 
@@ -287,7 +291,7 @@ backend/src/main/java/...
 3. 学生能够每日打卡，使用番茄钟生成学习记录，并查看历史记录。
 4. 学生能够维护错题，按科目和掌握状态查询。
 5. 学生能够查看今日、周、月学习统计及科目占比。
-6. 学生能够检索、上传和下载资料；管理员能够审核和管理资料。
+6. 学生能够上传和管理私有资料、申请发布公共资料，并检索和下载已发布资料；管理员能够审核和管理公共资料。
 7. 学生和管理员能够使用 AI 助手直接创建学习计划、识别并创建错题记录。
 8. 管理员能够查询和禁用用户、配置全站 AI 服务，并查看平台基础统计。
 9. 未登录请求和越权请求能够被正确拦截，前端能够显示明确错误信息。

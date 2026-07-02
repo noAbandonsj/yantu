@@ -8,16 +8,33 @@
         <el-button :icon="Plus" circle @click="newConversation" />
       </div>
       <el-scrollbar class="conversation-list">
-        <button
+        <div
           v-for="item in conversations"
           :key="item.id"
           class="conversation-item"
           :class="{ 'conversation-item--active': item.id === activeConversationId }"
+          role="button"
+          tabindex="0"
           @click="selectConversation(item.id)"
+          @keydown.enter.prevent="selectConversation(item.id)"
+          @keydown.space.prevent="selectConversation(item.id)"
         >
-          <span class="conversation-item__title">{{ item.title }}</span>
-          <span class="conversation-item__time">{{ item.updatedAt?.slice(0, 10) }}</span>
-        </button>
+          <span class="conversation-item__meta">
+            <span class="conversation-item__title">{{ item.title }}</span>
+            <span class="conversation-item__time">{{ item.updatedAt?.slice(0, 10) }}</span>
+          </span>
+          <el-tooltip content="删除会话" placement="top">
+            <el-button
+              class="conversation-item__delete"
+              :icon="Delete"
+              circle
+              text
+              :loading="deletingId === item.id"
+              :disabled="sending || deletingId === item.id"
+              @click.stop="confirmDeleteConversation(item)"
+            />
+          </el-tooltip>
+        </div>
         <el-empty v-if="!loadingConversations && conversations.length === 0" description="暂无会话" />
       </el-scrollbar>
     </aside>
@@ -53,10 +70,11 @@
           <el-upload
             :auto-upload="false"
             :show-file-list="false"
+            :disabled="sending"
             accept=".jpg,.jpeg,.png,.webp"
             :on-change="onImageSelected"
           >
-            <el-button :icon="Upload" circle />
+            <el-button :icon="Upload" circle :disabled="sending" />
           </el-upload>
           <el-input
             v-model="draft"
@@ -65,9 +83,10 @@
             maxlength="1000"
             show-word-limit
             resize="none"
-            @keydown.ctrl.enter.prevent="send"
+            :disabled="sending"
+            @keydown.enter.exact.prevent="sendByEnter"
           />
-          <el-button type="primary" :icon="Position" :loading="sending" @click="send">发送</el-button>
+          <el-button type="primary" :icon="Position" :loading="sending" :disabled="sending" @click="send">发送</el-button>
         </div>
       </div>
     </section>
@@ -76,11 +95,12 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
-import { ElMessage, type UploadFile } from 'element-plus'
-import { Close, Picture, Plus, Position, Upload } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox, type UploadFile } from 'element-plus'
+import { Close, Delete, Picture, Plus, Position, Upload } from '@element-plus/icons-vue'
 import PageHeader from '../../components/PageHeader.vue'
 import {
   createAiConversation,
+  deleteAiConversation,
   listAiConversations,
   listAiMessages,
   streamAiMessage,
@@ -94,6 +114,7 @@ const activeConversationId = ref<number | null>(null)
 const loadingConversations = ref(false)
 const loadingMessages = ref(false)
 const sending = ref(false)
+const deletingId = ref<number | null>(null)
 const draft = ref('')
 const selectedImage = ref<File | null>(null)
 const messageScroll = ref()
@@ -121,6 +142,7 @@ async function newConversation() {
 }
 
 async function selectConversation(id: number) {
+  if (deletingId.value === id) return
   activeConversationId.value = id
   loadingMessages.value = true
   try {
@@ -134,6 +156,7 @@ async function selectConversation(id: number) {
 }
 
 async function send() {
+  if (sending.value) return
   const content = draft.value.trim()
   const image = selectedImage.value || undefined
   if (!content && !image) {
@@ -191,6 +214,46 @@ async function send() {
   }
 }
 
+function sendByEnter(event: KeyboardEvent) {
+  if (event.isComposing) return
+  void send()
+}
+
+async function confirmDeleteConversation(item: AiConversation) {
+  if (sending.value || deletingId.value !== null) return
+  const confirmed = await ElMessageBox.confirm(
+    `确定删除「${item.title}」吗？删除后会清空该会话的全部消息。`,
+    '删除会话',
+    {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      confirmButtonClass: 'el-button--danger'
+    }
+  ).then(() => true).catch(() => false)
+  if (!confirmed) return
+
+  deletingId.value = item.id
+  try {
+    await deleteAiConversation(item.id)
+    conversations.value = conversations.value.filter((conversation) => conversation.id !== item.id)
+    if (activeConversationId.value === item.id) {
+      const nextConversation = conversations.value[0]
+      if (nextConversation) {
+        await selectConversation(nextConversation.id)
+      } else {
+        activeConversationId.value = null
+        messages.value = []
+      }
+    }
+    ElMessage.success('会话已删除')
+  } catch {
+    ElMessage.error('删除AI会话失败')
+  } finally {
+    deletingId.value = null
+  }
+}
+
 function onImageSelected(uploadFile: UploadFile) {
   selectedImage.value = uploadFile.raw || null
 }
@@ -213,7 +276,8 @@ async function scrollToBottom() {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 16px;
-  min-height: calc(100vh - 140px);
+  height: calc(100vh - 156px);
+  min-height: 520px;
 }
 .conversation-panel,
 .chat-panel {
@@ -250,10 +314,25 @@ async function scrollToBottom() {
   text-align: left;
   padding: 10px 14px;
   cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 8px;
 }
 .conversation-item--active {
   background: var(--surface-2);
   color: var(--ink);
+}
+.conversation-item:hover,
+.conversation-item:focus-visible {
+  background: var(--surface-2);
+}
+.conversation-item:focus-visible {
+  outline: 2px solid var(--cinnabar);
+  outline-offset: -2px;
+}
+.conversation-item__meta {
+  min-width: 0;
 }
 .conversation-item__title,
 .conversation-item__time {
@@ -271,9 +350,16 @@ async function scrollToBottom() {
   font-size: var(--fs-xs);
   color: var(--ink-faint);
 }
+.conversation-item__delete {
+  color: var(--ink-faint) !important;
+}
+.conversation-item__delete:hover {
+  color: var(--danger) !important;
+}
 .chat-panel {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
 }
 .message-list {
   min-height: 0;
@@ -324,6 +410,9 @@ async function scrollToBottom() {
   border-top: 1px solid var(--line);
   padding: 12px;
   background: var(--paper);
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
 }
 .composer-row {
   display: grid;
@@ -347,9 +436,14 @@ async function scrollToBottom() {
 @media (max-width: 900px) {
   .assistant-shell {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100vh - 132px);
   }
   .conversation-panel {
     min-height: 220px;
+  }
+  .chat-panel {
+    min-height: 520px;
   }
 }
 </style>

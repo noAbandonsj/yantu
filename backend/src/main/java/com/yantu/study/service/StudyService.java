@@ -1,6 +1,7 @@
 package com.yantu.study.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.yantu.common.exception.BusinessException;
 import com.yantu.plan.entity.StudyPlan;
 import com.yantu.plan.mapper.StudyPlanMapper;
@@ -67,6 +68,7 @@ public class StudyService {
         record.setPlannedMinutes(request.plannedMinutes());
         record.setStartTime(now);
         record.setStudyDate(now.toLocalDate());
+        record.setPausedSeconds(0);
         recordMapper.insert(record);
         return toResponse(record);
     }
@@ -74,13 +76,17 @@ public class StudyService {
     @Transactional
     public StudyRecordResponse completeTimer(Long userId, TimerRecordRequest request) {
         StudyRecord record = requireRunning(userId, request.recordId());
-        long elapsedSeconds = Duration.between(record.getStartTime(), LocalDateTime.now()).toSeconds();
-        if (elapsedSeconds < record.getPlannedMinutes() * 60L - 5) {
+        if (record.getPausedAt() != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "番茄钟已暂停，请先继续");
+        }
+        long focusedSeconds = focusedSeconds(record);
+        if (focusedSeconds < record.getPlannedMinutes() * 60L - 5) {
             throw new BusinessException(HttpStatus.CONFLICT, "番茄钟尚未完成");
         }
         record.setStatus("COMPLETED");
         record.setEndTime(LocalDateTime.now());
         record.setDurationMinutes(record.getPlannedMinutes());
+        record.setPausedAt(null);
         recordMapper.updateById(record);
         return toResponse(record);
     }
@@ -91,7 +97,39 @@ public class StudyService {
         record.setStatus("CANCELLED");
         record.setEndTime(LocalDateTime.now());
         record.setDurationMinutes(0);
+        record.setPausedAt(null);
         recordMapper.updateById(record);
+        return toResponse(record);
+    }
+
+    @Transactional
+    public StudyRecordResponse pauseTimer(Long userId, TimerRecordRequest request) {
+        StudyRecord record = requireRunning(userId, request.recordId());
+        if (record.getPausedAt() != null) {
+            return toResponse(record);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        recordMapper.update(null, new UpdateWrapper<StudyRecord>()
+                .eq("id", record.getId())
+                .set("paused_at", now));
+        record.setPausedAt(now);
+        return toResponse(record);
+    }
+
+    @Transactional
+    public StudyRecordResponse resumeTimer(Long userId, TimerRecordRequest request) {
+        StudyRecord record = requireRunning(userId, request.recordId());
+        if (record.getPausedAt() == null) {
+            return toResponse(record);
+        }
+        long additional = Duration.between(record.getPausedAt(), LocalDateTime.now()).toSeconds();
+        int newTotal = (record.getPausedSeconds() == null ? 0 : record.getPausedSeconds()) + (int) additional;
+        recordMapper.update(null, new UpdateWrapper<StudyRecord>()
+                .eq("id", record.getId())
+                .set("paused_at", null)
+                .set("paused_seconds", newTotal));
+        record.setPausedAt(null);
+        record.setPausedSeconds(newTotal);
         return toResponse(record);
     }
 
@@ -210,6 +248,16 @@ public class StudyService {
 
     private StudyRecordResponse toResponse(StudyRecord record) {
         return new StudyRecordResponse(record.getId(), record.getPlanId(), record.getSubject(), record.getPlannedMinutes(),
-                record.getStartTime(), record.getEndTime(), record.getDurationMinutes(), LocalDateTime.now(), record.getStatus());
+                record.getStartTime(), record.getEndTime(), record.getDurationMinutes(),
+                record.getPausedAt(), record.getPausedSeconds(),
+                LocalDateTime.now(), record.getStatus());
+    }
+
+    private long focusedSeconds(StudyRecord record) {
+        long wall = Duration.between(record.getStartTime(), LocalDateTime.now()).toSeconds();
+        int paused = record.getPausedSeconds() == null ? 0 : record.getPausedSeconds();
+        long current = record.getPausedAt() == null ? 0
+                : Duration.between(record.getPausedAt(), LocalDateTime.now()).toSeconds();
+        return Math.max(0, wall - paused - current);
     }
 }

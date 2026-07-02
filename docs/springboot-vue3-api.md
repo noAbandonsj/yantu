@@ -34,6 +34,8 @@ Authorization: Bearer <accessToken>
 - `POST /api/study-records/timer/start`
 - `POST /api/study-records/timer/complete`
 - `POST /api/study-records/timer/cancel`
+- `POST /api/study-records/timer/pause`
+- `POST /api/study-records/timer/resume`
 - `POST /api/study-records/manual`
 - `POST /api/checkins`
 - `PUT /api/checkins/{id}/remark`
@@ -48,6 +50,14 @@ Authorization: Bearer <accessToken>
 - `POST /api/resources`
 - `GET /api/resources/{id}/download`
 - `DELETE /api/resources/{id}`
+- `GET /api/private-resources`
+- `POST /api/private-resources`
+- `GET /api/private-resources/{id}/download`
+- `DELETE /api/private-resources/{id}`
+- `POST /api/private-resources/{id}/publish-requests`
+
+资料模块边界：`/api/private-resources` 是“我的资料”私有库；`/api/resources` 是公共资料中心，前端公共页只展示和下载审核通过的资料。用户申请公开时通过私有资料接口复制生成 `resource(PENDING)` 审核记录。
+
 - `GET /api/statistics/overview`
 - `GET /api/statistics/daily`
 - `GET /api/statistics/subjects`
@@ -57,6 +67,7 @@ Authorization: Bearer <accessToken>
 - `PUT /api/settings`
 - `GET /api/ai/conversations`
 - `POST /api/ai/conversations`
+- `DELETE /api/ai/conversations/{id}`
 - `GET /api/ai/conversations/{id}/messages`
 - `POST /api/ai/conversations/{id}/messages`
 - `GET /api/admin/dashboard`
@@ -138,6 +149,52 @@ Authorization: Bearer <accessToken>
 
 `plannedMinutes` 范围为 1-180；同一用户已有运行中的番茄钟时返回 409。
 
+计时相关接口（`running/start/pause/resume/complete/cancel`）返回 `StudyRecordResponse`：
+
+```json
+{
+  "id": 1,
+  "planId": 1,
+  "subject": "数学",
+  "plannedMinutes": 25,
+  "startTime": "2026-07-02T10:00:00",
+  "endTime": null,
+  "durationMinutes": null,
+  "pausedAt": null,
+  "pausedSeconds": 0,
+  "serverTime": "2026-07-02T10:12:00",
+  "status": "RUNNING"
+}
+```
+
+`pausedAt` 非空表示当前番茄钟处于暂停状态；`pausedSeconds` 为历史暂停累计秒数，不包含当前暂停段。
+
+### POST /api/study-records/timer/pause
+
+暂停当前登录用户自己的运行中番茄钟。重复暂停同一条记录会返回当前暂停状态。
+
+请求体：
+
+```json
+{
+  "recordId": 1
+}
+```
+
+### POST /api/study-records/timer/resume
+
+继续当前登录用户自己的暂停中番茄钟。后端会把本次暂停时长累计到 `pausedSeconds` 并清空 `pausedAt`。
+
+请求体：
+
+```json
+{
+  "recordId": 1
+}
+```
+
+处于暂停状态的番茄钟不能直接完成，需先调用继续接口。
+
 ## 每日打卡
 
 ### POST /api/checkins
@@ -213,6 +270,63 @@ Authorization: Bearer <accessToken>
 }
 ```
 
+## 我的私有资料
+
+`/api/private-resources` 是个人私有资料库接口；上传后默认只对当前登录用户可见，不进入公共资料中心审核流。
+公共发布通过 `POST /api/private-resources/{id}/publish-requests` 复制文件并创建公共 `resource(PENDING)`。
+
+### GET /api/private-resources
+
+分页读取当前登录用户的私有资料。支持 `keyword`、`category`、`publishStatus` 筛选。
+
+`publishStatus` 取值：`UNPUBLISHED` / `PENDING` / `APPROVED` / `REJECTED` / `OFFLINE`。
+
+响应 `records[]`：
+
+```json
+{
+  "id": 1,
+  "title": "数学错题整理",
+  "category": "数学",
+  "description": "个人复盘资料",
+  "originalName": "math.pdf",
+  "fileSize": 1024,
+  "fileType": "pdf",
+  "publishStatus": "UNPUBLISHED",
+  "rejectReason": null,
+  "createdAt": "2026-07-02T10:00:00"
+}
+```
+
+### POST /api/private-resources
+
+上传当前登录用户的私有资料。请求类型为 `multipart/form-data`，字段包含 `title`、`category`、`description` 和 `file`。
+文件扩展名仅支持 `pdf` / `doc` / `docx` / `ppt` / `pptx` / `xls` / `xlsx` / `zip`。
+
+### GET /api/private-resources/{id}/download
+
+下载当前登录用户自己的私有资料。非本人资料返回 404。
+
+### DELETE /api/private-resources/{id}
+
+删除当前登录用户自己的私有资料，并 best-effort 清理私有文件。删除私有资料不影响已经复制出去的公共资料。
+
+### POST /api/private-resources/{id}/publish-requests
+
+从私有资料申请发布到公共资料中心。后端复制文件并创建一条 `PENDING` 公共资料记录。
+
+请求体：
+
+```json
+{
+  "title": "数学错题整理",
+  "category": "数学",
+  "description": "适合强化阶段复盘使用"
+}
+```
+
+当该私有资料最新公共副本为 `PENDING` 或 `APPROVED` 时返回 409；`REJECTED` 或 `OFFLINE` 后可重新申请。
+
 ## 系统设置
 
 ### GET /api/settings
@@ -287,6 +401,16 @@ AI 使用 Spring AI `@Tool` 执行学习计划和错题创建工具，工具执�
 
 `title` 可为空，后端使用默认标题。
 
+### DELETE /api/ai/conversations/{id}
+
+删除当前登录用户自己的 AI 会话。删除会话会同步清空该会话下的全部消息；只能删除自己的会话。
+
+响应 `data`：
+
+```json
+null
+```
+
 ### GET /api/ai/conversations/{id}/messages
 
 读取当前登录用户某个 AI 会话的消息列表。只能读取自己的会话。
@@ -316,6 +440,7 @@ AI 使用 Spring AI `@Tool` 执行学习计划和错题创建工具，工具执�
 | image | file | 否 | 题目图片，仅 `jpg/jpeg/png/webp` |
 
 `content` 和 `image` 至少提供一个。图片大小不能超过管理员 AI 配置中的 `maxImageSizeMb`。
+`jpg/jpeg/png` 图片宽高必须均大于 10 像素；`webp` 仍按扩展名和大小校验，具体可用性由模型服务返回。
 
 响应 `data`：
 

@@ -53,6 +53,18 @@ public class StudyController {
         return ApiResponse.success(studyService.cancelTimer(user.id(), request));
     }
 
+    @PostMapping("/api/study-records/timer/pause")
+    public ApiResponse<StudyRecordResponse> pause(@AuthenticationPrincipal LoginUser user,
+                                                   @Valid @RequestBody TimerRecordRequest request) {
+        return ApiResponse.success(studyService.pauseTimer(user.id(), request));
+    }
+
+    @PostMapping("/api/study-records/timer/resume")
+    public ApiResponse<StudyRecordResponse> resume(@AuthenticationPrincipal LoginUser user,
+                                                    @Valid @RequestBody TimerRecordRequest request) {
+        return ApiResponse.success(studyService.resumeTimer(user.id(), request));
+    }
+
     @PostMapping("/api/study-records/manual")
     public ApiResponse<StudyRecordResponse> manual(@AuthenticationPrincipal LoginUser user,
                                                    @Valid @RequestBody ManualRecordRequest request) {

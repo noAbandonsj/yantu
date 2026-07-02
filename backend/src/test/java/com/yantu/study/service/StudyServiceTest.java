@@ -5,6 +5,7 @@ import com.yantu.common.exception.BusinessException;
 import com.yantu.plan.entity.StudyPlan;
 import com.yantu.plan.mapper.StudyPlanMapper;
 import com.yantu.study.dto.CheckinRequest;
+import com.yantu.study.dto.TimerRecordRequest;
 import com.yantu.study.dto.TimerStartRequest;
 import com.yantu.study.entity.Checkin;
 import com.yantu.study.entity.StudyRecord;
@@ -18,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,6 +95,60 @@ class StudyServiceTest {
                 .hasMessage("只能关联进行中的计划");
 
         verify(recordMapper, never()).insert(any(StudyRecord.class));
+    }
+
+    @Test
+    void pauseTimerMarksRunningRecordPaused() {
+        StudyRecord running = runningRecord();
+        when(recordMapper.selectOne(any(Wrapper.class))).thenReturn(running);
+
+        var response = studyService.pauseTimer(1L, new TimerRecordRequest(12L));
+
+        assertThat(response.pausedAt()).isNotNull();
+        assertThat(response.pausedSeconds()).isZero();
+        verify(recordMapper).update(org.mockito.ArgumentMatchers.isNull(), any(Wrapper.class));
+    }
+
+    @Test
+    void resumeTimerAccumulatesPausedSecondsAndClearsPausedAt() {
+        StudyRecord running = runningRecord();
+        running.setPausedAt(LocalDateTime.now().minusSeconds(65));
+        running.setPausedSeconds(10);
+        when(recordMapper.selectOne(any(Wrapper.class))).thenReturn(running);
+
+        var response = studyService.resumeTimer(1L, new TimerRecordRequest(12L));
+
+        assertThat(response.pausedAt()).isNull();
+        assertThat(response.pausedSeconds()).isGreaterThanOrEqualTo(75);
+        verify(recordMapper).update(org.mockito.ArgumentMatchers.isNull(), any(Wrapper.class));
+    }
+
+    @Test
+    void completeTimerRejectsPausedRecord() {
+        StudyRecord running = runningRecord();
+        running.setStartTime(LocalDateTime.now().minusMinutes(30));
+        running.setPausedAt(LocalDateTime.now().minusMinutes(1));
+        when(recordMapper.selectOne(any(Wrapper.class))).thenReturn(running);
+
+        assertThatThrownBy(() -> studyService.completeTimer(1L, new TimerRecordRequest(12L)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("番茄钟已暂停，请先继续");
+
+        verify(recordMapper, never()).updateById(any(StudyRecord.class));
+    }
+
+    @Test
+    void completeTimerDeductsPausedSecondsFromElapsedTime() {
+        StudyRecord running = runningRecord();
+        running.setStartTime(LocalDateTime.now().minusMinutes(30));
+        running.setPausedSeconds(10 * 60);
+        when(recordMapper.selectOne(any(Wrapper.class))).thenReturn(running);
+
+        assertThatThrownBy(() -> studyService.completeTimer(1L, new TimerRecordRequest(12L)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("番茄钟尚未完成");
+
+        verify(recordMapper, never()).updateById(any(StudyRecord.class));
     }
 
     @Test
@@ -173,5 +229,19 @@ class StudyServiceTest {
         plan.setTargetDate(LocalDate.now().plusDays(6));
         plan.setStatus("ACTIVE");
         return plan;
+    }
+
+    private StudyRecord runningRecord() {
+        StudyRecord record = new StudyRecord();
+        record.setId(12L);
+        record.setUserId(1L);
+        record.setSubject("英语");
+        record.setRecordType("POMODORO");
+        record.setStatus("RUNNING");
+        record.setPlannedMinutes(25);
+        record.setStartTime(LocalDateTime.now());
+        record.setStudyDate(LocalDate.now());
+        record.setPausedSeconds(0);
+        return record;
     }
 }

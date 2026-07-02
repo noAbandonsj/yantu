@@ -14,6 +14,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -115,6 +117,7 @@ public class AiAssistantService {
         if (!IMAGE_EXTENSIONS.contains(extension)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "图片类型不支持");
         }
+        validateDimensions(image, extension);
         String month = YearMonth.now().toString().replace("-", "/");
         Path dir = uploadRoot.resolve("ai-images").resolve(month).normalize();
         Path target = dir.resolve(UUID.randomUUID() + "." + extension).normalize();
@@ -128,6 +131,24 @@ public class AiAssistantService {
             throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "图片保存失败");
         }
         return uploadRoot.normalize().relativize(target).toString().replace('\\', '/');
+    }
+
+    private void validateDimensions(MultipartFile image, String extension) {
+        if ("webp".equals(extension)) {
+            return;
+        }
+        BufferedImage bufferedImage;
+        try {
+            bufferedImage = ImageIO.read(image.getInputStream());
+        } catch (IOException ex) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "图片读取失败");
+        }
+        if (bufferedImage == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "图片文件无法识别");
+        }
+        if (bufferedImage.getWidth() <= 10 || bufferedImage.getHeight() <= 10) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "图片宽高需大于10像素");
+        }
     }
 
     private AiMessageResponse toResponse(AiMessage message) {

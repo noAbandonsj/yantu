@@ -19,6 +19,8 @@ public class StudyRecord {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private Integer durationMinutes;
+    private LocalDateTime pausedAt;
+    private Integer pausedSeconds;
     private LocalDate studyDate;
     private String remark;
     private LocalDateTime createdAt;

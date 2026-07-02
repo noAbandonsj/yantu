@@ -1,0 +1,125 @@
+<h2>第五节：前端消息状态机 & 组件拆分</h2>
+<p class="subtitle">一个 AiMessage 在流式过程中经历多个状态，每个状态对应一个子组件</p>
+
+<div class="section">
+  <h3>1. AiMessage 数据结构升级</h3>
+  <div style="background:#1e1e1e;color:#d4d4d4;padding:14px;border-radius:6px;font-family:monospace;font-size:12px;line-height:1.7;">
+<span style="color:#569cd6;">interface</span> <span style="color:#4ec9b0;">AiMessage</span> {<br>
+&nbsp;&nbsp;id: number<br>
+&nbsp;&nbsp;role: 'USER' | 'ASSISTANT'<br>
+&nbsp;&nbsp;content: string<br>
+&nbsp;&nbsp;<span style="color:#6a9955;">// 新增字段</span><br>
+&nbsp;&nbsp;<span style="color:#4ec9b0;">thinking</span>?: {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;text: string           <span style="color:#6a9955;">// 思考内容（流式追加）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;durationMs?: number    <span style="color:#6a9955;">// 思考耗时</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;collapsed: boolean     <span style="color:#6a9955;">// 是否折叠</span><br>
+&nbsp;&nbsp;}<br>
+&nbsp;&nbsp;<span style="color:#4ec9b0;">toolCalls</span>?: ToolCallState[]<br>
+&nbsp;&nbsp;createdAt: string<br>
+}<br>
+<br>
+<span style="color:#569cd6;">interface</span> <span style="color:#4ec9b0;">ToolCallState</span> {<br>
+&nbsp;&nbsp;name: string<br>
+&nbsp;&nbsp;args: Record&lt;string, unknown&gt;<br>
+&nbsp;&nbsp;status: 'pending' | 'success' | 'error'<br>
+&nbsp;&nbsp;result?: unknown<br>
+&nbsp;&nbsp;error?: string<br>
+}
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. SSE 事件 → 状态转换</h3>
+  <table style="width:100%;font-size:12px;border-collapse:collapse;">
+    <tr style="background:#f8f9fa;">
+      <th style="padding:8px;border:1px solid #e0e0e0;text-align:left;">SSE 事件</th>
+      <th style="padding:8px;border:1px solid #e0e0e0;text-align:left;">前端操作</th>
+      <th style="padding:8px;border:1px solid #e0e0e0;text-align:left;">UI 呈现</th>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #e0e0e0;font-family:monospace;color:#7c3aed;">thinking_start</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">创建空 thinking 对象，text = ''</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">显示 "🧠 思考中..." 骨架，脉冲动画</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #e0e0e0;font-family:monospace;color:#7c3aed;">thinking</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">thinking.text += payload.delta</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">思考文本逐字追加以 typing 效果</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #e0e0e0;font-family:monospace;color:#7c3aed;">thinking_end</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">设置 thinking.durationMs</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">显示 "用时 2.3s"，可折叠收起</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #e0e0e0;font-family:monospace;color:#d97706;">tool_call</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">追加一个 {name, args, status:'pending'}</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">黄色卡片，显示工具名+参数，旋转 loading</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #e0e0e0;font-family:monospace;color:#d97706;">tool_result</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">更新 status → 'success'/'error'</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">✓ 成功 绿色 / ✗ 失败 红色，参数可展开</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #e0e0e0;font-family:monospace;color:#2563eb;">chunk</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">content += payload.text</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">文本逐字流式追加（保持现有行为）</td>
+    </tr>
+    <tr>
+      <td style="padding:8px;border:1px solid #e0e0e0;font-family:monospace;color:#16a34a;">done</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">替换为服务端落库后的完整消息</td>
+      <td style="padding:8px;border:1px solid #e0e0e0;">所有 loading 动画结束，最终状态</td>
+    </tr>
+  </table>
+</div>
+
+<div class="section">
+  <h3>3. 组件拆分</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div style="padding:12px;border:1px solid #e0e0e0;border-radius:8px;">
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:#7c3aed;">ThinkingBlock.vue</div>
+      <ul style="font-size:11px;color:#555;line-height:1.7;margin:0;padding-left:16px;">
+        <li>props: thinking?: {text, durationMs, collapsed}</li>
+        <li>展开/折叠由 details/summary 或 v-show 实现</li>
+        <li>流式过程中自动滚动到底部</li>
+        <li>折叠偏好记入 localStorage</li>
+      </ul>
+    </div>
+    <div style="padding:12px;border:1px solid #e0e0e0;border-radius:8px;">
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:#d97706;">ToolCallCard.vue</div>
+      <ul style="font-size:11px;color:#555;line-height:1.7;margin:0;padding-left:16px;">
+        <li>props: toolCall: ToolCallState</li>
+        <li>pending: 背景闪烁 + 🔄 旋转图标</li>
+        <li>success: 绿色边框 + ✓ + 结果摘要</li>
+        <li>error: 红色边框 + ✗ + 错误信息</li>
+      </ul>
+    </div>
+    <div style="padding:12px;border:1px solid #e0e0e0;border-radius:8px;">
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:#2563eb;">MessageContent.vue</div>
+      <ul style="font-size:11px;color:#555;line-height:1.7;margin:0;padding-left:16px;">
+        <li>props: content: string</li>
+        <li>Markdown 渲染（三反引号代码块、**加粗**、列表）</li>
+        <li>流式过程中 Markdown 部分可能不完整，先纯文本追加，done 后再完整渲染</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>4. streamAiMessage 回调扩展</h3>
+  <div style="background:#1e1e1e;color:#d4d4d4;padding:14px;border-radius:6px;font-family:monospace;font-size:12px;line-height:1.7;">
+<span style="color:#569cd6;">async function</span> <span style="color:#dcdcaa;">streamAiMessage</span>(conversationId, content, image, {<br>
+&nbsp;&nbsp;<span style="color:#6a9955;">// 原有</span><br>
+&nbsp;&nbsp;onChunk?: (text: string) => void<br>
+&nbsp;&nbsp;onDone?: (payload: AiStreamEvent) => void<br>
+&nbsp;&nbsp;<span style="color:#6a9955;">// 新增</span><br>
+&nbsp;&nbsp;<span style="color:#dcdcaa;">onThinkingStart</span>?: () => void<br>
+&nbsp;&nbsp;<span style="color:#dcdcaa;">onThinking</span>?: (delta: string) => void<br>
+&nbsp;&nbsp;<span style="color:#dcdcaa;">onThinkingEnd</span>?: (durationMs: number) => void<br>
+&nbsp;&nbsp;<span style="color:#dcdcaa;">onToolCall</span>?: (name: string, args: Record&lt;string,unknown&gt;) => void<br>
+&nbsp;&nbsp;<span style="color:#dcdcaa;">onToolResult</span>?: (name: string, success: boolean, result?: unknown) => void<br>
+&nbsp;&nbsp;onError?: (message: string) => void<br>
+})
+  </div>
+</div>

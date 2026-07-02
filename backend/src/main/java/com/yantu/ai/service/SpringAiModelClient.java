@@ -1,5 +1,7 @@
 package com.yantu.ai.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yantu.ai.entity.AiConfig;
 import com.yantu.ai.entity.AiMessage;
 import com.yantu.common.exception.BusinessException;
@@ -20,8 +22,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.util.StringUtils;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Flux;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -30,6 +34,7 @@ import java.util.List;
 @Service
 public class SpringAiModelClient implements AiModelClient {
     private static final Logger log = LoggerFactory.getLogger(SpringAiModelClient.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX_HISTORY_MESSAGES = 12;
     private static final String SYSTEM_PROMPT = """
             你是研途助手的学习智能体，只处理学习计划、错题整理、题目识别和学习建议。
@@ -72,7 +77,7 @@ public class SpringAiModelClient implements AiModelClient {
         } catch (Exception ex) {
             log.warn("AI 调用失败: baseUrl={}, model={}", config.getBaseUrl(),
                     imagePath == null ? config.getTextModel() : config.getVisionModel(), ex);
-            throw new BusinessException(HttpStatus.BAD_GATEWAY, "AI调用失败");
+            throw new BusinessException(HttpStatus.BAD_GATEWAY, upstreamMessage(ex));
         }
     }
 
@@ -98,13 +103,16 @@ public class SpringAiModelClient implements AiModelClient {
                     .stream()
                     .content()
                     .doOnError(ex -> log.warn("AI 流式调用失败: baseUrl={}, model={}", config.getBaseUrl(),
-                            imagePath == null ? config.getTextModel() : config.getVisionModel(), ex));
+                            imagePath == null ? config.getTextModel() : config.getVisionModel(), ex))
+                    .onErrorMap(ex -> ex instanceof BusinessException
+                            ? ex
+                            : new BusinessException(HttpStatus.BAD_GATEWAY, upstreamMessage(ex)));
         } catch (BusinessException ex) {
             return Flux.error(ex);
         } catch (Exception ex) {
             log.warn("AI 流式调用初始化失败: baseUrl={}, model={}", config.getBaseUrl(),
                     imagePath == null ? config.getTextModel() : config.getVisionModel(), ex);
-            return Flux.error(new BusinessException(HttpStatus.BAD_GATEWAY, "AI调用失败"));
+            return Flux.error(new BusinessException(HttpStatus.BAD_GATEWAY, upstreamMessage(ex)));
         }
     }
 
@@ -140,6 +148,42 @@ public class SpringAiModelClient implements AiModelClient {
             normalized = normalized.substring(0, normalized.length() - 3);
         }
         return normalized;
+    }
+
+    static String upstreamMessage(Throwable ex) {
+        WebClientResponseException responseException = responseException(ex);
+        if (responseException == null) {
+            return "AI调用失败";
+        }
+        String body = responseException.getResponseBodyAsString(StandardCharsets.UTF_8);
+        if (!StringUtils.hasText(body)) {
+            return "AI调用失败";
+        }
+        try {
+            JsonNode root = JSON.readTree(body);
+            JsonNode nested = root.path("error").path("message");
+            if (nested.isTextual() && StringUtils.hasText(nested.asText())) {
+                return nested.asText();
+            }
+            JsonNode message = root.path("message");
+            if (message.isTextual() && StringUtils.hasText(message.asText())) {
+                return message.asText();
+            }
+        } catch (Exception ignored) {
+            // Some compatible providers return non-JSON errors.
+        }
+        return "AI调用失败";
+    }
+
+    private static WebClientResponseException responseException(Throwable ex) {
+        Throwable current = ex;
+        while (current != null) {
+            if (current instanceof WebClientResponseException responseException) {
+                return responseException;
+            }
+            current = current.getCause();
+        }
+        return null;
     }
 
     private List<Message> historyMessages(List<AiMessage> history) {

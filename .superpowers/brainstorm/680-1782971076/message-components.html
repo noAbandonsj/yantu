@@ -1,0 +1,106 @@
+<h2>第三节：消息组件拆分 & 交互细节</h2>
+<p class="subtitle">把一条 AI 回复拆成 ThinkingBlock、ToolCallCard、TextContent 三个子组件，各自独立渲染</p>
+
+<div class="section">
+  <h3>1. 组件树</h3>
+  <div style="background:#f8f9fa;border:1px solid #e0e0e0;border-radius:8px;padding:16px;font-family:monospace;font-size:13px;line-height:1.8;">
+    MessageRow (message.role === 'ASSISTANT')<br>
+    ├── <span style="color:#7c3aed;">ThinkingBlock</span>      ← thinking_start / thinking / thinking_end<br>
+    │    ├── 折叠/展开 toggle（默认展开）<br>
+    │    ├── 耗时显示 "用时 2.3s"<br>
+    │    └── 思考文本（流式逐字展示 reasoning_content）<br>
+    ├── <span style="color:#d97706;">ToolCallCard</span>       ← tool_call / tool_result<br>
+    │    ├── 工具名称 + icon<br>
+    │    ├── 参数列表（key-value grid）<br>
+    │    └── 执行结果标记（✓ 成功 / ✗ 失败）<br>
+    └── <span style="color:#2563eb;">TextContent</span>        ← chunk × N<br>
+         ├── Markdown 渲染（代码块、加粗、列表）<br>
+         └── 流式打字效果（逐字追加）
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. 三种视觉变体（你更喜欢哪种？）</h3>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>纵向布局：思考→工具→文本 线性展开</h3>
+      <div style="background:#fafafa;border:1px solid #e0e0e0;padding:12px;border-radius:6px;margin-top:8px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#7c3aed;margin-bottom:6px;">
+          <span>🧠</span> 思考过程 <span style="color:#999;">用时 2.3s</span> <span style="color:#999;">▾</span>
+        </div>
+        <div style="font-size:11px;color:#5b21b6;padding:6px 10px;background:#f5f3ff;border-radius:4px;margin-bottom:8px;">
+          用户上传了一道高数题，需要整理错题。科目是数学，标题提取为极限计算...
+        </div>
+        <div style="font-size:11px;padding:6px 10px;background:#fefce8;border:1px solid #fde68a;border-radius:4px;margin-bottom:8px;">
+          🔧 create_wrong_question &nbsp;|&nbsp; 科目：数学 &nbsp;|&nbsp; 标题：极限计算 &nbsp;|&nbsp; ✓ 成功
+        </div>
+        <div style="font-size:13px;color:#333;">已为你创建错题记录，你可以在错题本中查看。</div>
+      </div>
+      <p style="font-size:11px;color:#666;margin-top:4px;">信息密度低，阅读路径清晰，适合小屏幕</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>思考内嵌工具：工具调用嵌入在思考过程中间</h3>
+      <div style="background:#fafafa;border:1px solid #e0e0e0;padding:12px;border-radius:6px;margin-top:8px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#7c3aed;margin-bottom:6px;">
+          <span>🧠</span> 思考过程 <span style="color:#999;">▾</span>
+        </div>
+        <div style="font-size:11px;color:#5b21b6;padding:6px 10px;background:#f5f3ff;border-radius:4px;">
+          用户上传了一道高数题...我应该调用 create_wrong_question。
+          <div style="margin-top:6px;padding:6px 8px;background:#fefce8;border:1px solid #fde68a;border-radius:4px;display:inline-block;">
+            🔧 <b>调用 create_wrong_question</b> → ✓ 成功
+          </div>
+          题目已保存，接下来告诉用户结果。
+        </div>
+        <div style="font-size:13px;color:#333;margin-top:8px;">已为你创建错题记录，你可以在错题本中查看。</div>
+      </div>
+      <p style="font-size:11px;color:#666;margin-top:4px;">思考过程更连贯，但工具参数详情不够突出</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>紧凑卡片：思考默认折叠，工具调用一行卡片</h3>
+      <div style="background:#fafafa;border:1px solid #e0e0e0;padding:12px;border-radius:6px;margin-top:8px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#7c3aed;margin-bottom:6px;">
+          <span>🧠</span> 思考过程 <span style="color:#999;">用时 2.3s</span> <span style="color:#999;">▸</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 10px;background:#fefce8;border:1px solid #fde68a;border-radius:20px;margin-bottom:8px;width:fit-content;">
+          <span>🔧</span> 创建了错题 <b>极限计算 - sin(x)/x</b> <span style="color:#65a30d;">✓</span>
+        </div>
+        <div style="font-size:13px;color:#333;">好的，已为你创建这道错题记录：📝 科目：数学 📌 标题：极限计算 ⭐ 难度：中等。答案 1，建议掌握等价无穷小替换。</div>
+      </div>
+      <p style="font-size:11px;color:#666;margin-top:4px;">最简洁，适合熟练用户，手机端友好</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:24px;">
+  <h3>3. 思考过程交互细节</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div>
+      <p style="font-weight:600;font-size:13px;margin-bottom:8px;">默认行为</p>
+      <ul style="font-size:12px;color:#555;line-height:1.8;">
+        <li>思考过程<b>默认展开</b>（用户可以看到 AI 在思考什么）</li>
+        <li>流式展示 reasoning_content，逐字追加</li>
+        <li>思考结束后显示耗时</li>
+      </ul>
+    </div>
+    <div>
+      <p style="font-weight:600;font-size:13px;margin-bottom:8px;">折叠行为</p>
+      <ul style="font-size:12px;color:#555;line-height:1.8;">
+        <li>用户可手动折叠，记录偏好到 localStorage</li>
+        <li>如果思考文本过长（>500字），<b>首次自动折叠</b></li>
+        <li>折叠后只显示 "🧠 思考过程 · 用时 2.3s ▸"</li>
+      </ul>
+    </div>
+  </div>
+</div>

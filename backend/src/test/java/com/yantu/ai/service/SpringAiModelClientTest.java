@@ -1,6 +1,10 @@
 package com.yantu.ai.service;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,5 +34,20 @@ class SpringAiModelClientTest {
         // /api/v1/something 不以 /v1 结尾，不应被剥离。
         assertThat(SpringAiModelClient.normalizeBaseUrl("https://api.example.com/api/v1/something"))
                 .isEqualTo("https://api.example.com/api/v1/something");
+    }
+
+    @Test
+    void extractsProviderErrorMessageFromOpenAiCompatibleResponse() {
+        WebClientResponseException exception = WebClientResponseException.create(
+                400,
+                "Bad Request",
+                HttpHeaders.EMPTY,
+                """
+                        {"error":{"message":"The image length and width do not meet the model restrictions."}}
+                        """.getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8);
+
+        assertThat(SpringAiModelClient.upstreamMessage(exception))
+                .isEqualTo("The image length and width do not meet the model restrictions.");
     }
 }

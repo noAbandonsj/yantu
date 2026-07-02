@@ -5,6 +5,8 @@ import { http, unwrap, type ApiResponse, type PageResponse } from './http'
 //   POST /api/study-records/timer/start
 //   POST /api/study-records/timer/complete
 //   POST /api/study-records/timer/cancel
+//   POST /api/study-records/timer/pause
+//   POST /api/study-records/timer/resume
 //   POST /api/study-records/manual
 //   POST /api/checkins
 //   PUT  /api/checkins/{id}/remark
@@ -21,6 +23,8 @@ export interface StudyRecord {
   startTime: string
   endTime: string | null
   durationMinutes: number | null
+  pausedAt: string | null
+  pausedSeconds: number
   studyDate: string
   remark?: string
 }
@@ -64,6 +68,14 @@ export function completeTimer(recordId: number) {
 
 export function cancelTimer(recordId: number) {
   return unwrap<StudyRecord>(http.post<unknown, ApiResponse<StudyRecord>>('/study-records/timer/cancel', { recordId }))
+}
+
+export function pauseTimer(recordId: number) {
+  return unwrap<StudyRecord>(http.post<unknown, ApiResponse<StudyRecord>>('/study-records/timer/pause', { recordId }))
+}
+
+export function resumeTimer(recordId: number) {
+  return unwrap<StudyRecord>(http.post<unknown, ApiResponse<StudyRecord>>('/study-records/timer/resume', { recordId }))
 }
 
 export function manualRecord(data: ManualRecordRequest) {

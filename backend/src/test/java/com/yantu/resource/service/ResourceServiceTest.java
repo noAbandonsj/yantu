@@ -2,6 +2,7 @@ package com.yantu.resource.service;
 
 import com.yantu.common.exception.BusinessException;
 import com.yantu.resource.dto.ResourceStatusRequest;
+import com.yantu.resource.dto.ResourceUploadRequest;
 import com.yantu.resource.entity.Resource;
 import com.yantu.resource.mapper.ResourceMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -109,6 +111,15 @@ class ResourceServiceTest {
                 .hasMessage("文件路径非法");
 
         verify(resourceMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void uploadRejectsTextExtension() {
+        MockMultipartFile file = new MockMultipartFile("file", "notes.txt", "text/plain", "text".getBytes());
+
+        assertThatThrownBy(() -> resourceService.upload(1L, new ResourceUploadRequest("资料", "数学", null), file))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("资料类型不支持");
     }
 
     @Test

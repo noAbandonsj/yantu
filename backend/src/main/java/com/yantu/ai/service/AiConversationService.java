@@ -56,6 +56,12 @@ public class AiConversationService {
                 .toList();
     }
 
+    @Transactional
+    public void delete(Long userId, Long conversationId) {
+        requireOwnedConversation(userId, conversationId);
+        conversationMapper.deleteById(conversationId);
+    }
+
     public List<AiMessage> messageEntities(Long userId, Long conversationId) {
         requireOwnedConversation(userId, conversationId);
         return messageMapper.selectList(new LambdaQueryWrapper<AiMessage>()

@@ -1,0 +1,102 @@
+<h2>第四节：后端核心改造</h2>
+<p class="subtitle">将 stream().content() 升级为 stream().chatResponse()，识别思考/工具调用/文本三种内容</p>
+
+<div class="section">
+  <h3>1. 新增事件模型 AiStreamChunk（替代 String）</h3>
+  <div style="background:#1e1e1e;color:#d4d4d4;padding:14px;border-radius:6px;font-family:monospace;font-size:12px;line-height:1.7;">
+<span style="color:#569cd6;">public sealed interface</span> <span style="color:#4ec9b0;">AiStreamChunk</span> {<br>
+<br>
+&nbsp;&nbsp;<span style="color:#569cd6;">record</span> <span style="color:#4ec9b0;">ThinkingStart</span>() <span style="color:#569cd6;">implements</span> AiStreamChunk {}<br>
+<br>
+&nbsp;&nbsp;<span style="color:#569cd6;">record</span> <span style="color:#4ec9b0;">ThinkingDelta</span>(<span style="color:#4ec9b0;">String</span> delta) <span style="color:#569cd6;">implements</span> AiStreamChunk {}<br>
+<br>
+&nbsp;&nbsp;<span style="color:#569cd6;">record</span> <span style="color:#4ec9b0;">ThinkingEnd</span>(<span style="color:#4ec9b0;">long</span> durationMs) <span style="color:#569cd6;">implements</span> AiStreamChunk {}<br>
+<br>
+&nbsp;&nbsp;<span style="color:#569cd6;">record</span> <span style="color:#4ec9b0;">ToolCall</span>(<span style="color:#4ec9b0;">String</span> name, <span style="color:#4ec9b0;">Map</span>&lt;String,Object&gt; args) <span style="color:#569cd6;">implements</span> AiStreamChunk {}<br>
+<br>
+&nbsp;&nbsp;<span style="color:#569cd6;">record</span> <span style="color:#4ec9b0;">ToolResult</span>(<span style="color:#4ec9b0;">String</span> name, <span style="color:#4ec9b0;">boolean</span> success, <span style="color:#4ec9b0;">Object</span> result) <span style="color:#569cd6;">implements</span> AiStreamChunk {}<br>
+<br>
+&nbsp;&nbsp;<span style="color:#569cd6;">record</span> <span style="color:#4ec9b0;">ContentDelta</span>(<span style="color:#4ec9b0;">String</span> text) <span style="color:#569cd6;">implements</span> AiStreamChunk {}<br>
+}
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. AiModelClient 接口变更</h3>
+  <div style="background:#1e1e1e;color:#d4d4d4;padding:14px;border-radius:6px;font-family:monospace;font-size:12px;line-height:1.7;">
+<span style="color:#569cd6;">public interface</span> <span style="color:#4ec9b0;">AiModelClient</span> {<br>
+&nbsp;&nbsp;<span style="color:#6a9955;">// 新增：返回结构化事件流</span><br>
+&nbsp;&nbsp;<span style="color:#4ec9b0;">Flux</span>&lt;<span style="color:#4ec9b0;">AiStreamChunk</span>&gt; streamChat(<span style="color:#4ec9b0;">AiConfig</span> config, <span style="color:#4ec9b0;">List</span>&lt;AiMessage&gt; history,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#4ec9b0;">String</span> userText, <span style="color:#4ec9b0;">Path</span> imagePath, <span style="color:#4ec9b0;">ToolContext</span> toolContext);<br>
+<br>
+&nbsp;&nbsp;<span style="color:#6a9955;">// 保留同步方法不变</span><br>
+&nbsp;&nbsp;<span style="color:#4ec9b0;">String</span> chat(...);<br>
+&nbsp;&nbsp;<span style="color:#4ec9b0;">boolean</span> test(...);<br>
+}
+  </div>
+</div>
+
+<div class="section">
+  <h3>3. SpringAiModelClient 核心映射逻辑</h3>
+  <div style="background:#1e1e1e;color:#d4d4d4;padding:14px;border-radius:6px;font-family:monospace;font-size:12px;line-height:1.7;">
+<span style="color:#6a9955;">// 伪代码：chatResponse() → Flux&lt;AiStreamChunk&gt; 的映射</span><br><br>
+<span style="color:#569cd6;">return</span> ChatClient.create(model).prompt()<br>
+&nbsp;&nbsp;&nbsp;&nbsp;.messages(messages).tools(aiAssistantTools)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;.toolContext(toolContext.getContext())<br>
+&nbsp;&nbsp;&nbsp;&nbsp;.stream().chatResponse()<br>
+&nbsp;&nbsp;&nbsp;&nbsp;.<span style="color:#dcdcaa;">flatMap</span>(chatResponse -> {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#4ec9b0;">AssistantMessage</span> output = chatResponse.getResults().get(0).getOutput();<br>
+<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#6a9955;">// 情况1：模型返回了工具调用</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">if</span> (output.hasToolCalls()) {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">return</span> Flux.fromIterable(buildToolEvents(output.getToolCalls()));<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}<br>
+<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#6a9955;">// 情况2：文本内容（可能包含 reasoning_content）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#4ec9b0;">String</span> reasoning = extractReasoning(output);  <span style="color:#6a9955;">// 从 metadata/raw 提取</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#4ec9b0;">String</span> text = output.getText();<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">return</span> Flux.concat(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;reasoning != <span style="color:#569cd6;">null</span> ? Flux.just(<span style="color:#569cd6;">new</span> <span style="color:#4ec9b0;">ThinkingDelta</span>(reasoning)) : Flux.empty(),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;text != <span style="color:#569cd6;">null</span> ? Flux.just(<span style="color:#569cd6;">new</span> <span style="color:#4ec9b0;">ContentDelta</span>(text)) : Flux.empty()<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;});
+  </div>
+</div>
+
+<div class="section">
+  <h3>4. Controller SSE 映射</h3>
+  <div style="background:#1e1e1e;color:#d4d4d4;padding:14px;border-radius:6px;font-family:monospace;font-size:12px;line-height:1.7;">
+<span style="color:#6a9955;">// AiAssistantController.send() 中的映射</span><br>
+result.contentStream()  <span style="color:#6a9955;">// Flux&lt;AiStreamChunk&gt;</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;.<span style="color:#dcdcaa;">map</span>(chunk -> <span style="color:#569cd6;">switch</span> (chunk) {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">case</span> AiStreamChunk.<span style="color:#4ec9b0;">ThinkingStart</span> s -&gt; event("thinking_start", ...);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">case</span> AiStreamChunk.<span style="color:#4ec9b0;">ThinkingDelta</span> d -&gt; event("thinking", ...);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">case</span> AiStreamChunk.<span style="color:#4ec9b0;">ThinkingEnd</span> e -&gt; event("thinking_end", ...);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">case</span> AiStreamChunk.<span style="color:#4ec9b0;">ToolCall</span> t -&gt; event("tool_call", ...);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">case</span> AiStreamChunk.<span style="color:#4ec9b0;">ToolResult</span> r -&gt; event("tool_result", ...);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#569cd6;">case</span> AiStreamChunk.<span style="color:#4ec9b0;">ContentDelta</span> c -&gt; event("chunk", ...);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;})<br>
+&nbsp;&nbsp;&nbsp;&nbsp;.concatWith(<span style="color:#6a9955;">/* done 事件不变 */</span>)
+  </div>
+</div>
+
+<div class="section">
+  <h3>5. 技术风险 & 应对</h3>
+  <table style="width:100%;font-size:12px;border-collapse:collapse;">
+    <tr style="background:#fef2f2;">
+      <td style="padding:8px;border:1px solid #fecaca;">⚠️</td>
+      <td style="padding:8px;border:1px solid #fecaca;"><b>风险1：Spring AI 1.0.9 的 chatResponse() 对 reasoning_content 的透传</b></td>
+      <td style="padding:8px;border:1px solid #fecaca;">优先验证；若不透传，用 <code>OpenAiApi</code> 自定义 WebClient filter 拦截原始 SSE chunk 提取 reasoning_content</td>
+    </tr>
+    <tr style="background:#fef2f2;">
+      <td style="padding:8px;border:1px solid #fecaca;">⚠️</td>
+      <td style="padding:8px;border:1px solid #fecaca;"><b>风险2：chatResponse() 在工具调用阶段的 chunk 粒度未知</b></td>
+      <td style="padding:8px;border:1px solid #fecaca;">通过日志验证 ChatResponse 输出格式；若一次返回所有 toolCalls 则直接映射，若分块则累加合并</td>
+    </tr>
+    <tr style="background:#f0fdf4;">
+      <td style="padding:8px;border:1px solid #bbf7d0;">✅</td>
+      <td style="padding:8px;border:1px solid #bbf7d0;"><b>可控：enable_thinking 参数传递</b></td>
+      <td style="padding:8px;border:1px solid #bbf7d0;">通过 OpenAiChatOptions 的自定义字段或 request header 注入，千问文档明确支持</td>
+    </tr>
+  </table>
+</div>
