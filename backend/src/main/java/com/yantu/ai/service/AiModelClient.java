@@ -11,7 +11,7 @@ import java.util.List;
 public interface AiModelClient {
     String chat(AiConfig config, List<AiMessage> history, String userText, Path imagePath, ToolContext toolContext);
 
-    Flux<String> streamChat(AiConfig config, List<AiMessage> history, String userText, Path imagePath, ToolContext toolContext);
+    Flux<AiStreamChunk> streamChat(AiConfig config, List<AiMessage> history, String userText, Path imagePath, ToolContext toolContext);
 
     boolean test(AiConfig config);
 }

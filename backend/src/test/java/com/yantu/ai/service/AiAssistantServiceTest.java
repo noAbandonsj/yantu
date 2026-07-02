@@ -91,7 +91,7 @@ class AiAssistantServiceTest {
     }
 
     @Test
-    void streamSendBuildsNullSafeToolContextAndReturnsContentStream() {
+    void streamSendBuildsNullSafeToolContextAndReturnsEventStream() {
         AiConfigService configService = mock(AiConfigService.class);
         AiConfig config = new AiConfig();
         config.setEnabled(true);
@@ -105,12 +105,13 @@ class AiAssistantServiceTest {
         AiModelClient modelClient = mock(AiModelClient.class);
         ArgumentCaptor<ToolContext> captor = ArgumentCaptor.forClass(ToolContext.class);
         when(modelClient.streamChat(any(), anyList(), anyString(), isNull(), captor.capture()))
-                .thenReturn(Flux.just("你", "好"));
+                .thenReturn(Flux.just(new AiStreamChunk.ContentDelta("你"), new AiStreamChunk.ContentDelta("好")));
         AiAssistantService service = service(configService, conversationService, modelClient);
 
         AiAssistantService.StreamResult result = service.streamSend(1L, 10L, "你好", null);
 
-        assertThat(result.contentStream().collectList().block()).containsExactly("你", "好");
+        assertThat(result.eventStream().collectList().block())
+                .containsExactly(new AiStreamChunk.ContentDelta("你"), new AiStreamChunk.ContentDelta("好"));
         assertThat(result.toolResults()).isEmpty();
         assertToolContextWithoutImage(captor.getValue());
         verify(conversationService).saveUserMessage(eq(1L), eq(10L), eq("你好"), isNull(), isNull());

@@ -81,8 +81,8 @@ public class AiAssistantService {
         Path absoluteImage = imagePath == null ? null : uploadRoot.resolve(imagePath).normalize();
         List<Object> toolResults = new ArrayList<>();
         ToolContext toolContext = new ToolContext(toolContextMap(userId, imagePath, toolResults));
-        Flux<String> contentStream = modelClient.streamChat(config, history, content, absoluteImage, toolContext);
-        return new StreamResult(contentStream, toolResults);
+        Flux<AiStreamChunk> eventStream = modelClient.streamChat(config, history, content, absoluteImage, toolContext);
+        return new StreamResult(eventStream, toolResults);
     }
 
     public AiMessageResponse saveAssistantResponse(Long userId, Long conversationId, String content) {
@@ -101,7 +101,7 @@ public class AiAssistantService {
         return contextMap;
     }
 
-    public record StreamResult(Flux<String> contentStream, List<Object> toolResults) {
+    public record StreamResult(Flux<AiStreamChunk> eventStream, List<Object> toolResults) {
     }
 
     private String storeImage(AiConfig config, MultipartFile image) {

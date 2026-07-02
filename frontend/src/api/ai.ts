@@ -8,21 +8,45 @@ export interface AiConversation {
   updatedAt: string
 }
 
+export interface ToolCallState {
+  name: string
+  args: Record<string, unknown>
+  status: 'pending' | 'success' | 'error'
+  result?: unknown
+  error?: string
+}
+
 export interface AiMessage {
   id: number
   role: 'USER' | 'ASSISTANT' | 'SYSTEM'
   content: string
+  // 前端运行时状态：思考过程
+  thinking?: {
+    text: string
+    durationMs?: number
+    collapsed: boolean
+  }
+  // 前端运行时状态：工具调用列表
+  toolCalls?: ToolCallState[]
   attachmentType?: string
   attachmentPath?: string
   createdAt: string
 }
 
 export interface AiStreamEvent {
-  type: 'chunk' | 'done' | 'error'
+  type: 'thinking_start' | 'thinking' | 'thinking_end'
+      | 'tool_call' | 'tool_result'
+      | 'chunk' | 'done' | 'error'
   text?: string
   assistantMessage?: AiMessage
   toolResults?: unknown[]
   message?: string
+  delta?: string
+  durationMs?: number
+  name?: string
+  args?: Record<string, unknown>
+  success?: boolean
+  result?: unknown
 }
 
 export interface AiConfig {
@@ -56,6 +80,11 @@ export async function streamAiMessage(
     onChunk?: (text: string) => void
     onDone?: (payload: AiStreamEvent) => void
     onError?: (message: string) => void
+    onThinkingStart?: () => void
+    onThinking?: (delta: string) => void
+    onThinkingEnd?: (durationMs: number) => void
+    onToolCall?: (name: string, args: Record<string, unknown>) => void
+    onToolResult?: (name: string, success: boolean, result?: unknown) => void
   }
 ) {
   const form = new FormData()
@@ -91,18 +120,32 @@ export async function streamAiMessage(
       .join('\n')
     if (!data) return
     const payload = JSON.parse(data) as AiStreamEvent
-    if (payload.type === 'chunk') {
-      callbacks.onChunk?.(payload.text || '')
-      return
-    }
-    if (payload.type === 'done') {
-      callbacks.onDone?.(payload)
-      return
-    }
-    if (payload.type === 'error') {
-      const message = payload.message || 'AI调用失败'
-      callbacks.onError?.(message)
-      throw new Error(message)
+    switch (payload.type) {
+      case 'thinking_start':
+        callbacks.onThinkingStart?.()
+        return
+      case 'thinking':
+        callbacks.onThinking?.(payload.delta || '')
+        return
+      case 'thinking_end':
+        callbacks.onThinkingEnd?.(payload.durationMs || 0)
+        return
+      case 'tool_call':
+        callbacks.onToolCall?.(payload.name || '', payload.args || {})
+        return
+      case 'tool_result':
+        callbacks.onToolResult?.(payload.name || '', payload.success ?? false, payload.result)
+        return
+      case 'chunk':
+        callbacks.onChunk?.(payload.text || '')
+        return
+      case 'done':
+        callbacks.onDone?.(payload)
+        return
+      case 'error':
+        const message = payload.message || 'AI调用失败'
+        callbacks.onError?.(message)
+        throw new Error(message)
     }
   }
 

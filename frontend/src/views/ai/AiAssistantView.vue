@@ -52,7 +52,18 @@
         >
           <div class="message-bubble">
             <div class="message-role">{{ roleText(message.role) }}</div>
-            <div class="message-content">{{ message.content }}</div>
+            <template v-if="message.role === 'ASSISTANT'">
+              <ThinkingBlock :thinking="message.thinking" />
+              <ToolCallCard
+                v-for="(tc, i) in message.toolCalls"
+                :key="i"
+                :tool-call="tc"
+              />
+              <MessageContent :content="message.content" />
+            </template>
+            <template v-else>
+              <MessageContent :content="message.content" />
+            </template>
             <div v-if="message.attachmentPath" class="message-attachment">
               <el-icon><Picture /></el-icon>
               <span>图片已上传</span>
@@ -98,6 +109,9 @@ import { nextTick, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox, type UploadFile } from 'element-plus'
 import { Close, Delete, Picture, Plus, Position, Upload } from '@element-plus/icons-vue'
 import PageHeader from '../../components/PageHeader.vue'
+import ThinkingBlock from '../../components/ThinkingBlock.vue'
+import ToolCallCard from '../../components/ToolCallCard.vue'
+import MessageContent from '../../components/MessageContent.vue'
 import {
   createAiConversation,
   deleteAiConversation,
@@ -105,7 +119,8 @@ import {
   listAiMessages,
   streamAiMessage,
   type AiConversation,
-  type AiMessage
+  type AiMessage,
+  type ToolCallState
 } from '../../api/ai'
 
 const conversations = ref<AiConversation[]>([])
@@ -191,6 +206,53 @@ async function send() {
   sending.value = true
   try {
     await streamAiMessage(conversationId, content, image, {
+      onThinkingStart() {
+        const msg = messages.value[assistantIndex]
+        if (msg) {
+          messages.value[assistantIndex] = { ...msg, thinking: { text: '', collapsed: false } }
+        }
+      },
+      onThinking(delta) {
+        const msg = messages.value[assistantIndex]
+        if (msg?.thinking) {
+          messages.value[assistantIndex] = {
+            ...msg,
+            thinking: { ...msg.thinking, text: msg.thinking.text + delta }
+          }
+        }
+        void scrollToBottom()
+      },
+      onThinkingEnd(durationMs) {
+        const msg = messages.value[assistantIndex]
+        if (msg?.thinking) {
+          messages.value[assistantIndex] = {
+            ...msg,
+            thinking: { ...msg.thinking, durationMs }
+          }
+        }
+      },
+      onToolCall(name, args) {
+        const msg = messages.value[assistantIndex]
+        if (msg) {
+          const existing = msg.toolCalls || []
+          const call: ToolCallState = { name, args, status: 'pending' }
+          messages.value[assistantIndex] = {
+            ...msg,
+            toolCalls: [...existing, call]
+          }
+        }
+      },
+      onToolResult(name, success, result) {
+        const msg = messages.value[assistantIndex]
+        if (msg?.toolCalls) {
+          const updated: ToolCallState[] = msg.toolCalls.map(tc =>
+            tc.name === name && tc.status === 'pending'
+              ? { ...tc, status: success ? 'success' : 'error', result }
+              : tc
+          )
+          messages.value[assistantIndex] = { ...msg, toolCalls: updated }
+        }
+      },
       onChunk(text) {
         const current = messages.value[assistantIndex]
         if (current) {
@@ -200,7 +262,12 @@ async function send() {
       },
       onDone(payload) {
         if (payload.assistantMessage) {
-          messages.value[assistantIndex] = payload.assistantMessage
+          const old = messages.value[assistantIndex]
+          messages.value[assistantIndex] = {
+            ...payload.assistantMessage,
+            thinking: old?.thinking,
+            toolCalls: applyToolResults(old?.toolCalls, payload.toolResults || [])
+          }
         }
       }
     })
@@ -262,6 +329,19 @@ function roleText(role: AiMessage['role']) {
   if (role === 'ASSISTANT') return 'AI'
   if (role === 'SYSTEM') return '系统'
   return '我'
+}
+
+function applyToolResults(toolCalls: ToolCallState[] | undefined, results: unknown[]) {
+  if (!toolCalls?.length) return toolCalls
+  let resultIndex = 0
+  return toolCalls.map((toolCall) => {
+    if (toolCall.status !== 'pending' || resultIndex >= results.length) {
+      return toolCall
+    }
+    const result = results[resultIndex]
+    resultIndex += 1
+    return { ...toolCall, status: 'success' as const, result }
+  })
 }
 
 async function scrollToBottom() {

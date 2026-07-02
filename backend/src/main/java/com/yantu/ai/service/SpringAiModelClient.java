@@ -88,20 +88,30 @@ public class SpringAiModelClient implements AiModelClient {
     }
 
     @Override
-    public Flux<String> streamChat(AiConfig config, List<AiMessage> history, String userText, Path imagePath, ToolContext toolContext) {
+    public Flux<AiStreamChunk> streamChat(AiConfig config, List<AiMessage> history, String userText, Path imagePath, ToolContext toolContext) {
         try {
             OpenAiChatModel model = model(config, imagePath == null ? config.getTextModel() : config.getVisionModel());
             List<Message> messages = new ArrayList<>();
             messages.add(new SystemMessage(SYSTEM_PROMPT));
             messages.addAll(historyMessages(history));
             messages.add(userMessage(userText, imagePath));
+
+            StreamState state = new StreamState(System.currentTimeMillis());
+
             return ChatClient.create(model)
                     .prompt()
                     .messages(messages)
                     .tools(aiAssistantTools)
                     .toolContext(toolContext.getContext())
                     .stream()
-                    .content()
+                    .chatResponse()
+                    .flatMapIterable(response -> {
+                        if (response == null || response.getResults() == null || response.getResults().isEmpty()) {
+                            return List.of();
+                        }
+                        AssistantMessage output = response.getResults().get(0).getOutput();
+                        return chunksFromOutput(output, state);
+                    })
                     .doOnError(ex -> log.warn("AI 流式调用失败: baseUrl={}, model={}", config.getBaseUrl(),
                             imagePath == null ? config.getTextModel() : config.getVisionModel(), ex))
                     .onErrorMap(ex -> ex instanceof BusinessException
@@ -114,6 +124,56 @@ public class SpringAiModelClient implements AiModelClient {
                     imagePath == null ? config.getTextModel() : config.getVisionModel(), ex);
             return Flux.error(new BusinessException(HttpStatus.BAD_GATEWAY, upstreamMessage(ex)));
         }
+    }
+
+    static List<AiStreamChunk> chunksFromOutput(AssistantMessage output, StreamState state) {
+        if (output == null) {
+            return List.of();
+        }
+        String reasoning = extractReasoning(output);
+        if (StringUtils.hasText(reasoning)) {
+            if (!state.thinkingStarted) {
+                state.thinkingStarted = true;
+                return List.of(new AiStreamChunk.ThinkingStart(), new AiStreamChunk.ThinkingDelta(reasoning));
+            }
+            return List.of(new AiStreamChunk.ThinkingDelta(reasoning));
+        }
+
+        List<AiStreamChunk> events = new ArrayList<>();
+        String text = output.getText();
+        if (state.thinkingStarted && !state.thinkingEnded && StringUtils.hasText(text)) {
+            state.thinkingEnded = true;
+            events.add(new AiStreamChunk.ThinkingEnd(System.currentTimeMillis() - state.startTime));
+        }
+        if (output.hasToolCalls()) {
+            for (var toolCall : output.getToolCalls()) {
+                events.add(new AiStreamChunk.ToolCall(toolCall.name(), toolCall.arguments() == null ? "" : toolCall.arguments()));
+            }
+        }
+        if (StringUtils.hasText(text)) {
+            events.add(new AiStreamChunk.ContentDelta(text));
+        }
+        return events;
+    }
+
+    static final class StreamState {
+        private final long startTime;
+        private boolean thinkingStarted;
+        private boolean thinkingEnded;
+
+        StreamState(long startTime) {
+            this.startTime = startTime;
+        }
+    }
+
+    private static String extractReasoning(AssistantMessage output) {
+        if (output.getMetadata() != null) {
+            Object reasoning = output.getMetadata().get("reasoning_content");
+            if (reasoning instanceof String s && !s.isEmpty()) {
+                return s;
+            }
+        }
+        return null;
     }
 
     private OpenAiChatModel model(AiConfig config, String modelName) {
