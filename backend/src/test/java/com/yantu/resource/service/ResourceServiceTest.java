@@ -114,12 +114,16 @@ class ResourceServiceTest {
     }
 
     @Test
-    void uploadRejectsTextExtension() {
+    void uploadAllowsTextExtension(@TempDir Path tempDir) {
         MockMultipartFile file = new MockMultipartFile("file", "notes.txt", "text/plain", "text".getBytes());
+        ResourceService service = new ResourceService(resourceMapper, tempDir.toString());
 
-        assertThatThrownBy(() -> resourceService.upload(1L, new ResourceUploadRequest("资料", "数学", null), file))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("资料类型不支持");
+        service.upload(1L, new ResourceUploadRequest("资料", "数学", null), file);
+
+        verify(resourceMapper).insert(org.mockito.ArgumentMatchers.<Resource>argThat(resource ->
+                resource.getUploaderId().equals(1L)
+                        && resource.getFileType().equals("txt")
+                        && resource.getStoragePath().startsWith("resources/")));
     }
 
     @Test

@@ -96,7 +96,7 @@
               :on-change="onFile"
               :on-remove="onRemove"
               :limit="1"
-              accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"
+              accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.md,.txt"
             >
               <el-button>
                 <el-icon><Paperclip /></el-icon>

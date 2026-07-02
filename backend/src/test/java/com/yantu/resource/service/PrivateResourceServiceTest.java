@@ -69,14 +69,15 @@ class PrivateResourceServiceTest {
     }
 
     @Test
-    void uploadPrivateResourceRejectsTextExtension() {
+    void uploadPrivateResourceAllowsTextExtension() {
         MockMultipartFile file = new MockMultipartFile("file", "notes.txt", "text/plain", "text".getBytes());
 
-        assertThatThrownBy(() -> service.upload(7L, new ResourceUploadRequest("资料", "数学", null), file))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("资料类型不支持");
+        service.upload(7L, new ResourceUploadRequest("资料", "数学", null), file);
 
-        verify(privateMapper, never()).insert(any(PrivateResource.class));
+        verify(privateMapper).insert(org.mockito.ArgumentMatchers.<PrivateResource>argThat(resource ->
+                resource.getUserId().equals(7L)
+                        && resource.getFileType().equals("txt")
+                        && resource.getStoragePath().startsWith("private-resources/")));
     }
 
     @Test

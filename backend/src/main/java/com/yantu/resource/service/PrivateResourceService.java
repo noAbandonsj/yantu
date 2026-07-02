@@ -29,7 +29,7 @@ import java.util.UUID;
 
 @Service
 public class PrivateResourceService {
-    private static final Set<String> RESOURCE_EXTENSIONS = Set.of("pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "zip");
+    private static final Set<String> RESOURCE_EXTENSIONS = Set.of("pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "zip", "md", "txt");
 
     private final PrivateResourceMapper privateMapper;
     private final ResourceMapper resourceMapper;

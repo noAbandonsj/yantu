@@ -301,7 +301,7 @@ Authorization: Bearer <accessToken>
 ### POST /api/private-resources
 
 上传当前登录用户的私有资料。请求类型为 `multipart/form-data`，字段包含 `title`、`category`、`description` 和 `file`。
-文件扩展名仅支持 `pdf` / `doc` / `docx` / `ppt` / `pptx` / `xls` / `xlsx` / `zip`。
+文件扩展名仅支持 `pdf` / `doc` / `docx` / `ppt` / `pptx` / `xls` / `xlsx` / `zip` / `md` / `txt`。
 
 ### GET /api/private-resources/{id}/download
 

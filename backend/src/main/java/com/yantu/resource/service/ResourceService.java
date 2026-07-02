@@ -27,7 +27,7 @@ import java.util.UUID;
 
 @Service
 public class ResourceService {
-    private static final Set<String> RESOURCE_EXTENSIONS = Set.of("pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "zip");
+    private static final Set<String> RESOURCE_EXTENSIONS = Set.of("pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "zip", "md", "txt");
 
     private final ResourceMapper resourceMapper;
     private final Path uploadRoot;
